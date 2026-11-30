@@ -533,6 +533,8 @@ Atšķirība starp sintētiku un reālu rokrakstu parāda, ka modelis labi lasa 
 
 ## Uzlabojumu prioritātes
 
+Uzdevumu, kas jāisteno līdz GOLD versijai, saraksts ar to ietekmi, darba apjomu un mūsu lēmumu
+
 | Uzlabojums | Ietekme | Darba apjoms | Lēmums |
 | --- | --- | --- | --- |
 | Reālu datu skaitu palielināšana | Augsta | Liels | Sakām uzreiz |
