@@ -16,7 +16,7 @@ import math
 LATVIAN_LETTERS = "aābcčdeēfgģhiījkķlļmnņoprsštuūvzž"
 BASE_LATIN = "qwxy"
 DIGITS = "0123456789"
-EXTRA_LETTERS = "öüÇĆ"          # rare letters that appear in names and loan words
+EXTRA_LETTERS = "öüÇĆäõéë"          # rare letters that appear in names and loan words
 
 # --- punctuation and symbols (grouped only for readability; CHARS is built from all groups) ---
 
