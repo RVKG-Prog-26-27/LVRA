@@ -8,7 +8,7 @@ a photo of a notebook page:
     punctuation is written more carelessly than letters;
   * crossed-out words: either a mistake with the right word written smaller above it (the label then holds
     the right word) or a plain strike (label holds STRIKE_MARK or the word is skipped, see STRIKE_MODE);
-  * roman numerals, numbers, symbols; grid / ruled paper, uneven light, blur, noise and JPEG artefacts;
+  * roman numerals, numbers, symbols, and random strings that are not words (the network must read any text); grid / ruled paper, uneven light, blur, noise and JPEG artefacts;
   * fonts that lack some characters: a missing glyph is taken from the default font (see default_font()),
     scaled to the x-height of the line's own font. A character is only skipped if NEITHER font has it.
 
@@ -219,6 +219,30 @@ _SYMBOL_TEMPLATES = [
 ]
 
 
+# Strings that are NOT words (kXq7m, AUTO, Zi.ab). The network has to read ANY text, not only plausible words,
+# otherwise it learns to "guess" a likely word instead of reading the letters.
+RANDOM_STRING_PROB = 0.06
+_LOWER = "aābcčdeēfgģhiījkķlļmnņoprsštuūvzžqwxy"
+_UPPER = _LOWER.upper()
+
+
+def _random_string_token() -> str:
+    kind = random.choices(["lower", "cap", "upper", "mixed", "code", "abbr"], weights=[30, 20, 15, 10, 15, 10])[0]
+    n = random.randint(2, 10)
+    if kind == "lower":
+        return "".join(random.choice(_LOWER) for _ in range(n))
+    if kind == "cap":
+        return random.choice(_UPPER) + "".join(random.choice(_LOWER) for _ in range(max(1, n - 1)))
+    if kind == "upper":
+        return "".join(random.choice(_UPPER) for _ in range(min(n, 8)))
+    if kind == "mixed":
+        return "".join(random.choice(_LOWER + _UPPER) for _ in range(n))
+    if kind == "code":      # letters and digits: A7k2, B12, x3y
+        return "".join(random.choice(_LOWER + _UPPER + "0123456789") for _ in range(random.randint(2, 7)))
+    return "".join(random.choice(_LOWER if random.random() < 0.6 else _UPPER) + "."    # abbreviation: A.B., u.c.
+                   for _ in range(random.randint(2, 4)))
+
+
 def _symbol_token() -> str:
     return random.choice(_SYMBOL_TEMPLATES).format(
         n=random.randint(1, 999), m=random.randint(1, 99), k=random.randint(1, 999))
@@ -263,6 +287,8 @@ def random_tokens(words: list[str], max_chars: int = 60, allowed=None) -> list[s
             w = _roman_token()
         elif r < 0.07 + ROMAN_PROB + SYMBOL_PROB:
             w = _symbol_token()
+        elif r < 0.07 + ROMAN_PROB + SYMBOL_PROB + RANDOM_STRING_PROB:
+            w = _random_string_token()
         else:
             w = random.choice(words)
         if allowed is not None and not set(w) <= allowed:

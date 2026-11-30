@@ -137,34 +137,60 @@ class CRNN(nn.Module):
         return t.clamp(min=1)
 
 
-def save_checkpoint(model: CRNN, path: str, step: int | None = None):
-    """Checkpoint = weights + architecture settings (x_stride), so infer/evaluate build the same network."""
-    torch.save({"model": model.state_dict(), "x_stride": model.x_stride, "step": step}, path)
+def save_checkpoint(model: CRNN, path: str, step: int | None = None, meta: dict | None = None):
+    """Checkpoint = weights + architecture settings (x_stride) + meta, so infer/evaluate build the same network
+    and can check that they feed it the same kind of input. meta is a small dict of plain values, e.g.
+    {"alphabet_hash": ..., "preprocess": "bw"} (train.py fills it)."""
+    torch.save({"model": model.state_dict(), "x_stride": model.x_stride, "step": step, "meta": meta or {}}, path)
+
+
+def _read(path: str, map_location="cpu"):
+    return torch.load(path, map_location=map_location)
 
 
 def load_checkpoint(path: str, map_location="cpu") -> tuple[dict, int]:
     """Reads both the current format (a dict with 'model') and the old one (a plain state_dict).
     Returns (weights, x_stride)."""
-    ckpt = torch.load(path, map_location=map_location)
+    ckpt = _read(path, map_location)
     if isinstance(ckpt, dict) and "model" in ckpt:
         return ckpt["model"], ckpt.get("x_stride", 2)
     return ckpt, 2
 
 
-def check_num_classes(state: dict, num_classes: int, path: str = "checkpoint"):
-    """Fail with a clear message if the checkpoint was trained with a different alphabet."""
+def load_checkpoint_meta(path: str) -> dict:
+    """The meta dict of a checkpoint ({} for checkpoints saved without it)."""
+    ckpt = _read(path)
+    return dict(ckpt.get("meta") or {}) if isinstance(ckpt, dict) and "model" in ckpt else {}
+
+
+def check_num_classes(state: dict, num_classes: int, path: str = "checkpoint", meta: dict | None = None,
+                      alphabet_hash: str | None = None):
+    """Fail with a clear message if the checkpoint was trained with a different alphabet:
+    a different number of classes, or (when the checkpoint knows it) a different alphabet hash."""
     have = state["rnn.fc.weight"].shape[0]
     if have != num_classes:
         raise ValueError(
             f"{path} has {have} classes, but alphabet.py defines {num_classes}. The checkpoint was trained with a "
             "different alphabet: retrain the model (or restore the alphabet.py it was trained with)."
         )
+    saved = (meta or {}).get("alphabet_hash")
+    if saved and alphabet_hash and saved != alphabet_hash:
+        raise ValueError(
+            f"{path} was trained with a different alphabet (hash {saved}, alphabet.py has {alphabet_hash}) although "
+            "the number of classes is the same: the characters or their order differ."
+        )
 
 
-def load_model(path: str, num_classes: int, device) -> CRNN:
-    """Builds a CRNN with the same architecture as the checkpoint and loads the weights."""
-    state, x_stride = load_checkpoint(path, device)
-    check_num_classes(state, num_classes, path)
+def load_model(path: str, num_classes: int, device, alphabet_hash: str | None = None) -> CRNN:
+    """Builds a CRNN with the same architecture as the checkpoint and loads the weights.
+    The result has `.meta` (the checkpoint's meta dict) so that callers can check e.g. the preprocessing mode."""
+    ckpt = _read(path, device)
+    if isinstance(ckpt, dict) and "model" in ckpt:
+        state, x_stride, meta = ckpt["model"], ckpt.get("x_stride", 2), dict(ckpt.get("meta") or {})
+    else:
+        state, x_stride, meta = ckpt, 2, {}
+    check_num_classes(state, num_classes, path, meta, alphabet_hash)
     model = CRNN(num_classes=num_classes, x_stride=x_stride).to(device)
     model.load_state_dict(state)
+    model.meta = meta
     return model

@@ -82,6 +82,13 @@ IDX_TO_CHAR = {i: c for i, c in enumerate(ALPHABET)}
 NUM_CLASSES = len(ALPHABET)
 
 
+def alphabet_hash() -> str:
+    """Short fingerprint of the alphabet (characters AND their order). It is stored in every checkpoint, so that
+    a checkpoint trained with a different alphabet is detected even when the number of classes happens to match."""
+    import hashlib
+    return hashlib.sha1("".join(ALPHABET).encode("utf-8")).hexdigest()[:12]
+
+
 def encode(text: str) -> list[int]:
     """Convert text to a list of character codes (blank is never produced)."""
     unknown = set(ch for ch in text if ch not in CHAR_TO_IDX)

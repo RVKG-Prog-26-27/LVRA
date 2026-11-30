@@ -1,8 +1,10 @@
 """
 Data providers for training and evaluation:
+- image_to_uint8: THE single place that turns a picture into network input (black-and-white conversion).
 - SyntheticHTRDataset: generates fresh synthetic examples on the fly (used by evaluate.py).
 - LineFolderDataset: reads ready-made lines from a folder (labels.csv + images): the real scans or a synthetic
-  set generated in advance by make_synth_dataset.py.
+  set generated in advance by make_synth_dataset.py. With augment=True every read gives a slightly different
+  picture (augment.py); it is meant for the training part of the real data.
 - split_real(): splits the real lines into "train" and "validation" parts (the same split in train.py and
   evaluate.py, stable when new lines are added).
 - BucketBatchSampler: builds batches from lines of SIMILAR width (bucketing) so the GPU does not compute padding.
@@ -22,11 +24,14 @@ import zlib
 
 import numpy as np
 import torch
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 from torch.utils.data import Dataset, IterableDataset, Sampler
 
 from alphabet import CHAR_TO_IDX, encode
+from augment import TARGET_HEIGHT as _AUG_HEIGHT, augment_line
 from synthetic_data import TARGET_HEIGHT, load_words, make_sample
+
+assert _AUG_HEIGHT == TARGET_HEIGHT, "augment.TARGET_HEIGHT must equal synthetic_data.TARGET_HEIGHT"
 
 PAD_TO = 32  # the batch width is rounded up to a multiple of this number
 
@@ -35,12 +40,66 @@ DEFAULT_REAL_VAL_FRACTION = 0.1   # share of real lines held out for validation
 REAL_SPLIT_BLOCK = 50             # consecutive file numbers are assigned to one part together (see is_real_val)
 
 
+# --- input preprocessing ---
+# "bw":   black-and-white. Colour, paper tint, shadows, grid / ruled lines and noise are removed: only "ink" (255)
+#         and "paper" (0) are left, with slightly soft edges. The network does not need to know the colour of the
+#         pen or the paper, and this makes real photos look much more like each other and like the synthetic lines.
+# "gray": the old way - grayscale + autocontrast + inversion; the background shades stay in the picture.
+# The mode is stored in every checkpoint (see train.py). The web server (web-app/server/htr_numpy.py) has its own
+# copy of this step and MUST do exactly the same, otherwise it feeds the network pictures it has never seen.
+PREPROCESS_MODE = "bw"
+
+BW_BG_SIZE = 5        # size of the max filter that finds the paper level (on a 4x smaller picture: ~20 px real)
+BW_MIN_T = 0.25       # the ink must be at least 25% darker than the paper around it (grid lines are fainter)
+BW_MAX_T = 0.70       # ... and the threshold never goes above 70%
+BW_BLANK_INK = 0.2    # if even the darkest 0.5% of pixels are less than 20% darker than the paper: no ink, blank line
+BW_EDGE_BLUR = 0.6    # radius of the slight blur of the binary edges
+
+
+def _otsu(values01: np.ndarray) -> float:
+    """Otsu's threshold (0..1): splits the values in two groups so that the groups differ as much as possible."""
+    hist, _ = np.histogram((values01 * 255).astype(np.uint8), bins=256, range=(0, 255))
+    hist = hist.astype(np.float64)
+    total = hist.sum()
+    if total == 0:
+        return 0.5
+    omega = np.cumsum(hist) / total
+    mu = np.cumsum(hist * np.arange(256)) / total
+    between = (mu[-1] * omega - mu) ** 2 / np.maximum(omega * (1 - omega), 1e-12)
+    return float(np.argmax(between)) / 255.0
+
+
+def binarize_ink(img: Image.Image) -> np.ndarray:
+    """Pillow image -> uint8 array [H, W]: ink = 255, paper = 0 (slightly soft edges).
+
+    1) the paper level around every pixel is estimated: a max filter removes the dark strokes (they are thinner than
+       the filter), a blur smooths the result - so shadows and uneven light are taken into account;
+    2) "ink" = how much darker a pixel is than the paper around it (0 = paper, 1 = black);
+    3) the threshold is Otsu's, kept between BW_MIN_T and BW_MAX_T, so faint grid lines do not count as ink.
+    Uses only numpy and Pillow (the server has no OpenCV)."""
+    gray = img.convert("L")
+    w, h = gray.size
+    small = gray.resize((max(1, w // 4), max(1, h // 4)), Image.BOX)           # 16x fewer pixels = fast
+    paper = small.filter(ImageFilter.MaxFilter(BW_BG_SIZE)).filter(ImageFilter.GaussianBlur(2))
+    paper = np.asarray(paper.resize((w, h), Image.BILINEAR), dtype=np.float32)
+    ink = np.clip(1.0 - np.asarray(gray, dtype=np.float32) / np.maximum(paper, 1.0), 0.0, 1.0)
+    if np.percentile(ink, 99.5) < BW_BLANK_INK:
+        return np.zeros((h, w), dtype=np.uint8)
+    threshold = min(max(_otsu(ink), BW_MIN_T), BW_MAX_T)
+    mask = (ink > threshold).astype(np.uint8) * 255
+    return np.array(Image.fromarray(mask).filter(ImageFilter.GaussianBlur(BW_EDGE_BLUR)))   # a writable copy
+
+
 def image_to_uint8(img: Image.Image) -> torch.Tensor:
-    """Pillow image -> uint8 tensor [1, H, W] where background = 0 and ink ~ 255.
-    autocontrast: a gray/dark background (photos, scans) becomes close to white, the ink close to black.
-    Then the brightness is inverted (255 - x), so that "there is ink" = a big number for the network."""
-    img = ImageOps.autocontrast(img.convert("L"), cutoff=1)
-    arr = 255 - np.asarray(img, dtype=np.uint8)
+    """Pillow image -> uint8 tensor [1, H, W] where background = 0 and ink ~ 255 (so for the network
+    "there is ink" = a big number). THE one place where the picture is prepared for the network; the conversion
+    depends on PREPROCESS_MODE (see above)."""
+    if PREPROCESS_MODE == "bw":
+        arr = binarize_ink(img)
+    else:
+        # old mode: autocontrast makes a gray / dark background (photos, scans) close to white and the ink close
+        # to black; then the brightness is inverted (255 - x).
+        arr = 255 - np.asarray(ImageOps.autocontrast(img.convert("L"), cutoff=1), dtype=np.uint8)
     return torch.from_numpy(np.ascontiguousarray(arr)).unsqueeze(0)
 
 
@@ -55,6 +114,14 @@ def resize_to_height(img: Image.Image) -> Image.Image:
     w, h = img.size
     new_w = max(1, int(w * (TARGET_HEIGHT / h)))
     return img.resize((new_w, TARGET_HEIGHT), Image.BILINEAR)
+
+
+def warn_if_preprocess_differs(meta: dict, name: str = "checkpoint"):
+    """Prints a warning if the checkpoint was trained with another input preprocessing than the current code uses."""
+    saved = (meta or {}).get("preprocess")
+    if saved and saved != PREPROCESS_MODE:
+        print(f"WARNING: {name} was trained with preprocessing '{saved}', but dataset.PREPROCESS_MODE is "
+              f"'{PREPROCESS_MODE}'. The results will be wrong until they match.")
 
 
 def open_line_image(path: str) -> Image.Image:
@@ -85,11 +152,16 @@ class LineFolderDataset(Dataset):
     Fits both the real scans and a synthetic set generated in advance (make_synth_dataset.py).
 
     as_uint8=True  - for training: returns (uint8 tensor, text), as collate_batch expects.
-    as_uint8=False - for evaluate.py / infer: (float tensor 0..1, text)."""
+    as_uint8=False - for evaluate.py / infer: (float tensor 0..1, text).
+    augment=True   - every read returns a slightly different picture (augment.py); only for training data.
+                     Note: the widths() used for bucketing are those of the original pictures (the augmentation
+                     changes the width by up to ~20%, which only makes the batches slightly less uniform)."""
 
-    def __init__(self, root: str, as_uint8: bool = False):
+    def __init__(self, root: str, as_uint8: bool = False, augment: bool = False, augment_strength: float = 1.0):
         self.root = root
         self.as_uint8 = as_uint8
+        self.augment = augment
+        self.augment_strength = augment_strength
         self.samples: list[tuple[str, str]] = []
         self._csv_widths: list[int] | None = []
         labels_path = os.path.join(root, "labels.csv")
@@ -128,9 +200,12 @@ class LineFolderDataset(Dataset):
         return len(self.samples)
 
     def load(self, idx) -> tuple[Image.Image, str]:
-        """The image, already scaled to the height TARGET_HEIGHT, and its text."""
+        """The image, already scaled to the height TARGET_HEIGHT (and augmented, if augment=True), and its text."""
         filename, text = self.samples[idx]
-        return open_line_image(os.path.join(self.img_dir, filename)), text
+        img = open_line_image(os.path.join(self.img_dir, filename))
+        if self.augment:
+            img = augment_line(img, self.augment_strength)
+        return img, text
 
     def widths(self) -> list[int]:
         """Width of every image after scaling to the height TARGET_HEIGHT (needed for bucketing).

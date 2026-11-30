@@ -11,15 +11,14 @@ import argparse
 
 import torch
 
-from alphabet import NUM_CLASSES, decode_beam_search
-from confidence import WordResult, format_categories, read_words, site_text
-from dataset import image_to_tensor, open_line_image
+from alphabet import NUM_CLASSES, alphabet_hash, decode_beam_search
+from dataset import image_to_tensor, open_line_image, warn_if_preprocess_differs
 from model import CRNN, load_model
 
 
 def load_image(path: str) -> torch.Tensor:
-    """Opens an image file and prepares it exactly as during training (scaled to TARGET_HEIGHT, contrast
-    normalised). Returns a tensor [1, 1, 64, W]: a "batch with one image" - the network always expects a batch,
+    """Opens an image file and prepares it exactly as during training (scaled to TARGET_HEIGHT, converted to
+    black and white, see dataset.image_to_uint8). Returns a tensor [1, 1, 64, W]: a "batch with one image" - the network always expects a batch,
     even when there is a single image."""
     return image_to_tensor(open_line_image(path)).unsqueeze(0)
 
@@ -33,17 +32,6 @@ def predict(model: CRNN, image_tensor: torch.Tensor, device: torch.device, beam_
     return decode_beam_search(sequence_log_probs, beam_width=beam_width)   # keeps several best CTC prefixes
 
 
-def predict_with_words(model: CRNN, image_tensor: torch.Tensor, device: torch.device,
-                       beam_width: int = 5) -> tuple[str, list[WordResult]]:
-    """Like predict(), but also splits the line into words and gives every word a confidence and a category
-    (1 - could not recognise, 2 - not sure, 3 - sure; see confidence.py). The text itself is read exactly as before."""
-    model.eval()
-    with torch.no_grad():
-        sequence_log_probs = model(image_tensor.to(device)).squeeze(1)   # [T, C]
-    text = decode_beam_search(sequence_log_probs, beam_width=beam_width)
-    return text, read_words(sequence_log_probs)
-
-
 # Runs only when the file is started directly ("python infer.py ...").
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -54,15 +42,11 @@ if __name__ == "__main__":
 
     # Use the video card if there is one, otherwise the processor.
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    # load_model understands both checkpoint formats (and x_stride).
-    model = load_model(args.checkpoint, NUM_CLASSES, device)
+    # load_model understands both checkpoint formats (and x_stride) and checks the alphabet.
+    model = load_model(args.checkpoint, NUM_CLASSES, device, alphabet_hash())
+    warn_if_preprocess_differs(model.meta, args.checkpoint)
 
     image_tensor = load_image(args.image)
-    text, words = predict_with_words(model, image_tensor, device, beam_width=args.beam_width)
+    text = predict(model, image_tensor, device, beam_width=args.beam_width)
     # !r prints the string "as in code" - in quotes, so spaces at the edges are visible.
     print(f"Text: {text!r}")
-    for w in words:
-        shown = "-" if w.site_value is None else w.site_value
-        print(f"  {w.raw!r:<24} {w.confidence * 100:5.1f}%  {w.category} пункт  -> сайт: {shown}")
-    print(f"For the site: {site_text(words)!r}")
-    print(format_categories(words))

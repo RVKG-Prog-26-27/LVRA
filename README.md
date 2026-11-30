@@ -26,7 +26,6 @@
 9. [Ceļvedis](#ceļvedis)
 10. [Papildu dokumentācija](#papildu-dokumentācija)
 11. [Vēsturiskie testēšanas rezultāti](#vēsturiskie-testēšanas-rezultāti)
-12. [Uzlabojumu prioritātes](#uzlabojumu-prioritātes)
 
 ---
 
@@ -50,7 +49,10 @@
 | Foto sadalīšana rindās pārlūkā (ar slīpuma izlīdzināšanu) | ✅ |
 | Web lietotnes savienojums ar modeli (Flask serveris, modelis uz numpy) | ✅ |
 | Pietiekami liela reāla rokraksta datu kopa | daļēji (5677 rindu attēli, skaits aug) |
-| Optimizētāja stāvokļa saglabāšana (pilna apmācības atsākšana) | ❌ |
+| Melnbalta ievades attēlu apstrāde (krāsa, ēnas, rūtiņas un troksnis tiek noņemti) | ✅ (serverī jāatjauno, skat. [Attēla sagatavošana](#attēla-sagatavošana)) |
+| Reālo rindu augmentācija apmācības laikā un to īpatsvara regulēšana (`--real-share`) | ✅ |
+| Pilna apmācības atsākšana (`--continue-from`), CSV žurnāli, `run_config.json` | ✅ |
+| Atsevišķa gala testa kopa (neatkarīga no pārbaudes kopas) | ❌ |
 
 ---
 
@@ -124,8 +126,11 @@ python packed_lines.py data/synth_30k
 # no gatavas sintētiskās kopas (500 piemēri automātiski tiek atdalīti pārbaudei)
 python train.py --synth-data data/synth_30k --steps 20000
 
-# sintētiskie + reālie dati (10 % reālo rindu paliek tikai pārbaudei)
+# sintētiskie + reālie dati (10 % reālo rindu paliek tikai pārbaudei, reālās rindas veido ~30 % apmācības datu)
 python train.py --synth-data data/synth_30k --real-data data/real_dataset
+
+# pabeigt pārtrauktu apmācību tieši tur, kur tā apstājās (soļu skaitītājs, optimizētājs, lr, labākais rezultāts)
+python train.py --synth-data data/synth_30k --real-data data/real_dataset --steps 20000 --continue-from checkpoints/last.pt
 
 # apmēram 2 reizes ātrāk (platums CNN tiek saspiests 4 reizes, skat. model.py)
 python train.py --synth-data data/synth_30k --x-stride 4
@@ -143,15 +148,17 @@ Bez `--synth-data` sintētiskie dati tiek ģenerēti apmācības laikā (katra r
 | `--val-size` | `500` | Sintētisko pārbaudes piemēru skaits (atdala no `--synth-data`, ja `--val-data` nav norādīta; ģenerēšanas režīmā tiek uzģenerēti ar fiksētu `--seed`) |
 | `--real-data` | nav | Mape ar reālajiem datiem; apmācības daļa tiek pievienota sintētiskajiem |
 | `--real-val-fraction` | `0.1` | Reālo rindu daļa, kas **netiek izmantota apmācībā** un kalpo par godīgu pārbaudi (`0` = visas rindas apmācībai) |
-| `--real-fraction` | nav | Tikai ģenerēšanai apmācības laikā: reālo rindu daļa batch (0..1) |
-| `--synth-per-epoch` | `5000` | Tikai ģenerēšanai apmācības laikā: vajadzīgs reālo datu daļas aprēķinam |
+| `--real-share` | `0.3` | Vēlamā reālo rindu daļa apmācības datos (0..0.95). Gatavas kopas režīmā reālās rindas tiek atkārtotas vajadzīgo reižu skaitu, ģenerēšanas režīmā tiek ņemtas ar šādu varbūtību. `0` = reālās rindas tikai pārbaudei |
+| `--no-real-augment` | izslēgts | Neaugmentēt reālās apmācības rindas |
+| `--augment-strength` | `1.0` | Reizina katras augmentācijas varbūtību (`0.5` = maigāk) |
 | `--x-stride` | `2` jaunam modelim | Platuma saspiešana CNN: `2` vai `4` (ātrāk). Ar `--resume` pēc noklusējuma tiek ņemta čekpointa vērtība; atšķirīga vērtība ir kļūda |
 | `--no-amp` | izslēgts | Izslēdz mixed precision (fp16) |
 | `--num-workers` | atkarīgs no datora | Paralēlie datu sagatavotāji |
 | `--log-every` | `500` | Cik bieži izdrukāt zudumus |
 | `--checkpoint-every` | `1000` | Cik bieži saglabāt svarus un veikt pārbaudi |
 | `--checkpoint-dir` | `checkpoints` | Kur saglabāt čekpointus |
-| `--resume` | nav | Ielādē svarus no esoša čekpointa un turpina apmācību |
+| `--resume` | nav | Ielādē tikai **svarus** no čekpointa un sāk jaunu apmācību (jauns optimizētājs, soļi no 0): piemērots pārejai no sintētikas uz reālajiem datiem |
+| `--continue-from` | nav | Fails `last.pt`: turpina pārtrauktu apmācību **tieši tur, kur tā apstājās**. `--steps` ir kopējais soļu skaits. Nevar kombinēt ar `--resume` |
 | `--seed` | `0` | Nejaušības sākumvērtība, lai palaišanu varētu atkārtot |
 | `--early-stop` | `0` | Apstāties, ja pārbaude N reizes pēc kārtas neuzlabojas (`0` = izslēgts) |
 
@@ -161,7 +168,41 @@ Tabulā «nav» nozīmē, ka parametram nav noklusējuma vērtības.
 
 **Reālo datu sadalījums.** Sadalījumu nosaka tikai faila nosaukums (`split_real` failā `dataset.py`), tāpēc tas **nemainās, kad datu kopai pievieno jaunas rindas**, un `evaluate.py` izmanto tieši to pašu pārbaudes daļu. Faili, kuru nosaukums beidzas ar numuru, tiek grupēti blokos pa 50 (`REAL_SPLIT_BLOCK`) un bloks nonāk vienā daļā kopumā, jo blakus rindas parasti nāk no vienas lapas un viena rokraksta. Ja `--real-val-fraction` vai kopas izmērs ir tāds, ka pārbaudes daļa sanāk tukša, apmācībā tiek izmantotas visas rindas (par to tiek izdrukāts brīdinājums).
 
-Piezīmes par `--resume`: tiek ielādēti tikai **modeļa svari** (nevis optimizētājs vai soļu skaitītājs), tāpēc soļu skaitītājs sākas no 0 un jauni čekpointi var pārrakstīt vecos, ja `--checkpoint-dir` nav mainīts. Ja čekpoints ir apmācīts ar citu alfabētu, `train.py`, `infer.py` un `evaluate.py` apstājas ar skaidru kļūdas ziņojumu.
+Piezīmes par `--resume`: tiek ielādēti tikai **modeļa svari**, soļu skaitītājs sākas no 0, tāpēc jauni čekpointi var pārrakstīt vecos, ja `--checkpoint-dir` nav mainīts (izmantojiet atsevišķu mapi katram posmam). Ja čekpoints ir apmācīts ar citu alfabētu (kontrolē gan klašu skaitu, gan alfabēta jaucējkodu), `train.py`, `infer.py` un `evaluate.py` apstājas ar skaidru kļūdas ziņojumu; ja tas apmācīts ar citu ievades apstrādi (`PREPROCESS_MODE`), tiek izdrukāts brīdinājums.
+
+**Reālo rindu augmentācija un īpatsvars.** Reālo rindu ir maz, tāpēc katru reizi, kad reāla apmācības rinda tiek nolasīta, tā tiek nedaudz pārveidota (`augment.py`): horizontāla stiepšana, slīpums, neliels pagrieziens un perspektīva, tukšas malas, tintes biezums, kontrasts un spilgtums, ēnu gradients, izplūdums, troksnis, JPEG artefakti. Teksts nemainās, tāpēc etiķete paliek derīga. Pārbaudes rindas netiek augmentētas. Tā kā rindas atkārtojas, katra reize dod citu attēlu. Augmentācija tiek veikta **pirms** melnbaltās pārveidošanas, tāpēc tā vienlaikus apmāca modeli tikt galā ar ēnām un troksni.
+
+**Kas tiek rakstīts mapē `--checkpoint-dir`:**
+
+| Fails | Saturs |
+| --- | --- |
+| `crnn_step<N>.pt` | Svari + `x_stride` + meta (alfabēta jaucējkods, ievades apstrādes režīms); tos lasa `infer.py` un serveris |
+| `crnn_best.pt` | Labākais čekpoints pēc pārbaudes |
+| `last.pt` | Pilns apmācības stāvoklis priekš `--continue-from` (pārrakstās pie katra čekpointa, apmēram 3 reizes lielāks) |
+| `train_log.csv` | `step, loss, lr, ms_per_step, data_wait_pct, time`, viena rinda uz `--log-every` soļiem |
+| `validation_log.csv` | `step, set, loss, cer, wer, time`, viena rinda katrai pārbaudes kopai pie katra čekpointa |
+| `run_config.json` | Visi iestatījumi, torch versija, Git commit, ievades apstrādes parametri; pie `--continue-from` tiek papildināts |
+
+CSV failus var atvērt Excel vai izmantot grafikiem; pēc tiem ērti salīdzināt eksperimentus.
+
+### Ieteicamā apmācības secība
+
+1. **Sagatavošana.** Pirms sākšanas nofiksējiet alfabētu, uzlieciet `fonts/default.ttf` un apskatiet melnbaltās apstrādes rezultātu uz reāliem attēliem (`preview_preprocess.py`). Veiciet īsu pārbaudi (2000 soļi uz nelielas sintētikas), lai pārliecinātos, ka CER krītas un nav brīdinājumu par nezināmām rakstzīmēm.
+2. **1. posms: sintētika.**
+   ```bash
+   python make_synth_dataset.py --out data/synth_100k --n 100000
+   python make_synth_dataset.py --out data/synth_val --n 1000 --seed 1
+   python packed_lines.py data/synth_100k data/synth_val
+   python train.py --synth-data data/synth_100k --val-data data/synth_val --steps 40000 --x-stride 4 --checkpoint-dir checkpoints/stage1 --early-stop 8
+   ```
+3. **2. posms: reālie dati.** Mazāka sintētika, lai reālās rindas nenoslīkst:
+   ```bash
+   python make_synth_dataset.py --out data/synth_20k --n 20000 --seed 2
+   python train.py --synth-data data/synth_20k --real-data data/real_dataset --resume checkpoints/stage1/crnn_best.pt --lr 3e-4 --steps 20000 --checkpoint-dir checkpoints/stage2 --early-stop 8
+   ```
+   Sekojiet līdzi `[validation:real]`: ja tas pārstāj uzlaboties, bet sintētiskā pārbaude vēl krītas, modelis pārmācās uz sintētiku.
+4. **Gala pārbaude:** `python evaluate.py --checkpoint checkpoints/stage2/crnn_best.pt --beam-width 5`. Ja rezultāts apmierina, gala modeli var apmācīt uz visiem reālajiem datiem (`--real-val-fraction 0`) ar to pašu soļu skaitu.
+5. Atjaunojiet web serveri (skat. [Alfabēta maiņa](#alfabēta-maiņa)).
 
 ### 4. Atpazīšana (inference)
 
@@ -196,7 +237,7 @@ Ja alfabētam (`alphabet.py`) pievieno vai noņem rakstzīmes, mainās klašu sk
 
 1. pārgenerēt un pārpakot sintētiskās kopas (`python make_synth_dataset.py ...`, `python packed_lines.py ...`);
 2. apmācīt modeli no nulles (`python train.py ...`);
-3. atjaunot rakstzīmju tabulu `web-app/server/alphabet_table.py` un nomainīt čekpointu serverī. Serverim ir sava kopija gan rakstzīmju tabulai, gan arhitektūrai (`htr_numpy.py`); abām jāsakrīt ar `alphabet.py` un `model.py`.
+3. atjaunot rakstzīmju tabulu `web-app/server/alphabet_table.py` un nomainīt čekpointu serverī. Serverim ir sava kopija gan rakstzīmju tabulai, gan arhitektūrai, gan attēla sagatavošanai (`htr_numpy.py`); tām jāsakrīt ar `alphabet.py`, `model.py` un `dataset.py`.
 
 ---
 
@@ -229,21 +270,36 @@ Teksts
 | CNN | `model.py` → `CNNBackbone` | Konvolūcijas + MaxPool; platumu saspiež vienreiz (×2) vai divreiz (×4, `x_stride=4`), augstumu līdz 1 |
 | BiLSTM + Linear | `model.py` → `BiLSTMHead` | 2 slāņi, divvirzienu; izvada rezultātu katrai rakstzīmei |
 | Modelis | `model.py` → `CRNN` | Savieno abas daļas; `output_length(W)` = `max(W // 2, 1)` vai `max(W // 4, 1)` |
-| Čekpointi | `model.py` → `save_checkpoint`, `load_checkpoint`, `load_model`, `check_num_classes` | Čekpointā tiek saglabāti svari, `x_stride` un soļa numurs; tiek nolasīts arī vecais formāts (tikai svari); alfabēta neatbilstība tiek konstatēta ar skaidru kļūdu |
-| Datu ielāde | `dataset.py` | `SyntheticHTRDataset`, `LineFolderDataset`, `split_real`, `BucketBatchSampler`, `SyntheticBucketStream`, `collate_batch`, `image_to_tensor`, `open_line_image` |
+| Čekpointi | `model.py` → `save_checkpoint`, `load_checkpoint`, `load_model`, `check_num_classes` | Čekpointā tiek saglabāti svari, `x_stride`, soļa numurs un meta (alfabēta jaucējkods, ievades apstrādes režīms); tiek nolasīts arī vecais formāts (tikai svari); alfabēta neatbilstība tiek konstatēta ar skaidru kļūdu |
+| Datu ielāde | `dataset.py` | `SyntheticHTRDataset`, `LineFolderDataset`, `split_real`, `BucketBatchSampler`, `SyntheticBucketStream`, `collate_batch`, `image_to_uint8` (melnbaltā apstrāde), `open_line_image` |
+| Augmentācija | `augment.py` | `augment_line`: reālo apmācības rindu izmaiņas (tikai apmācībā) |
 | Metrikas | `metrics.py` | `edit_distance`, `cer`, `wer` |
 
 Čekpointos, kas pašlaik atrodas repozitorijā, `x_stride = 4`. Jauna modeļa `x_stride` noklusējums ir `2` (precīzāk), `--x-stride 4` apmācību paātrina aptuveni divas reizes. `x_stride` tiek saglabāts čekpointā, un serveris abus režīmus nolasa no tā.
 
 ### Attēla sagatavošana
 
-Gan apmācībā, gan atpazīšanā attēls tiek apstrādāts vienādi (`open_line_image` un `image_to_tensor` failā `dataset.py`):
+Gan apmācībā, gan atpazīšanā attēls tiek apstrādāts vienādi (`open_line_image` un `image_to_uint8` failā `dataset.py`):
 
 1. pārveidošana pelēktoņos;
 2. mērogošana līdz **64 px augstumam** (proporcijas saglabātas);
-3. automātiskais kontrasts (`autocontrast`), lai pelēks vai tumšs fons kļūtu gaišs;
-4. krāsu apgriešana (fons = 0, tinte ≈ 1);
-5. tensors `[1, 64, W]`.
+3. **pārveidošana melnbaltā** (`binarize_ink`, režīms `PREPROCESS_MODE = "bw"`): tiek novērtēts papīra tonis ap katru pikseli (maksimuma filtrs noņem tievos triepienus, izpludināšana to izlīdzina), un par tinti tiek uzskatīti pikseļi, kas ir vismaz 25 % tumšāki par apkārtējo papīru (slieksnis pēc Otsu, ierobežots no 0.25 līdz 0.70). Tā tiek noņemta krāsa, papīra nokrāsa, ēnas, rūtiņu un līniju lapas rūtiņas un troksnis; paliek tikai tinte (255) un papīrs (0) ar nedaudz mīkstinātām malām. Ja rindā nav redzamas tintes, rezultāts ir tukšs attēls;
+4. tensors `[1, 64, W]`, kur fons = 0, tinte ≈ 1.
+
+**Pirms apmācības vienmēr apskatiet rezultātu uz saviem reālajiem attēliem:**
+
+```bash
+python preview_preprocess.py data/real_dataset/images --n 40        # → preprocess_preview.png
+python preview_preprocess.py data/real_dataset/images --augment     # kā redz modelis apmācībā
+```
+
+Katram attēlam tiek parādīts oriģināls (augšā) un tas, ko redz modelis (apakšā). Konsolē tiek uzskaitītas rindas ar aizdomīgi maz vai daudz tintes. Triepieniem, diakritiskajām zīmēm un punktiem jāsaglabājas, bet rūtiņām un ēnām nedrīkst pārvērsties par tinti. Ja triepieni pazūd, samaziniet `BW_MIN_T` (`dataset.py`); ja palicis pārāk daudz fona, palieliniet to un pārbaudiet vēlreiz. Pārbaudē ar stipri augmentētām sintētiskām rindām redzēts, ka blāvi triepieni kopā ar ēnu un blāvu kontrastu var daļēji pazust, un tumšas rūtiņu līnijas var palikt kā punktēta līnija; ja reālajiem attēliem tā notiek bieži, mazāk augmentējiet (`--augment-strength 0.5`) vai pielāgojiet `BW_*`.
+
+Režīms `"gray"` (vecā apstrāde: pelēktoņi + `autocontrast` + inversija) ir saglabāts salīdzināšanai. Režīms tiek ierakstīts katrā čekpointā, un `infer.py` / `evaluate.py` / `train.py` brīdina, ja tas neatbilst.
+
+> **Serveris.** Web serverim ir sava šī soļa kopija (`web-app/server/htr_numpy.py`), un tai jādara **tieši tas pats**, citādi modelis saņems attēlus, kādus tas nekad nav redzējis. Funkcija `binarize_ink` izmanto tikai `numpy` un `Pillow`, tāpēc to var pārnest uz serveri bez izmaiņām (parametri `BW_*` jāpārņem kopā ar to).
+>
+> Ja kopas ir iepakotas ar `packed_lines.py`, pēc `PREPROCESS_MODE` vai `BW_*` maiņas tās jāpārpako.
 
 ### Mainīga platuma attēli
 
@@ -389,7 +445,7 @@ Tkinter ir Python standarta komplektā (Windows). Ceļi tiek noteikti attiecīb�
 `synthetic_data.py` katru reizi ģenerē jaunu piemēru:
 
 1. izvēlas fontu no `fonts/` un tekstu, ko šis fonts kopā ar **rezerves fontu** spēj uzzīmēt. Ja rindas fontam nav glifa kādai rakstzīmei (piemēram, `ö`, `§`, `€`), šī rakstzīme tiek uzzīmēta ar rezerves fontu, kura izmērs tiek pielāgots rindas fonta mazo burtu augstumam; rinda šādā gadījumā vienmēr tiek zīmēta «burtu pa burtam». Rakstzīme tiek izslēgta tikai tad, ja tās nav **nevienā** no abiem fontiem (`font_charset`, `drawable_charset`);
-2. salasa nejaušu «rindu» no `data/corpus.txt` vārdiem (ap 7 % gadījumu skaitļi, ap 3 % simbolu izteiksmes, piemēram, `§ 12`, `25°C`, `x ≥ 3`, `5 × 4`, `½`, retāk romiešu cipari);
+2. salasa nejaušu «rindu» no `data/corpus.txt` vārdiem (ap 7 % gadījumu skaitļi, ap 3 % simbolu izteiksmes, piemēram, `§ 12`, `25°C`, `x ≥ 3`, `5 × 4`, `½`, retāk romiešu cipari, un ap 6 % **nejaušas virknes, kas nav vārdi** (`bģtsž`, `MĪZŽPČ`, `A7k2`, `u.c.`), lai modelis mācītos nolasīt jebkuru tekstu, nevis «uzminēt» ticamu vārdu);
 3. 80 % rindu zīmē **burtu pa burtam** ar nelielām izmēra, augstuma un slīpuma svārstībām; puse no tām ar savienotiem burtiem (kursīvs);
 4. 20 % rindu satur pārsvītrotus vārdus (līnija, murgojums, krusti, vairākas līnijas). 60 % svītrojumu ir «kļūdas» (pārrakstīšanās, trūkstoša vai lieka diakritiskā zīme, sajaukti burti), virs kurām mazākiem burtiem uzrakstīts pareizais vārds; etiķetē ir pareizais vārds. Svītrojumi bez labojuma etiķetē tiek aizvietoti ar `¤`;
 5. pievieno burtnīcas lapas foto imitāciju: rūtiņu vai līniju papīru, nevienmērīgu apgaismojumu, viļņainu rindu, troksni, izplūdumu un JPEG artefaktus (pēc samazināšanas līdz 64 px).
@@ -442,7 +498,9 @@ LVRA/
 │   ├── alphabet.py               # rakstzīmju kopa, kodēšana, dekodēšana (bez PyTorch)
 │   ├── metrics.py                # CER, WER (bez PyTorch)
 │   ├── model.py                  # CRNN, čekpointu saglabāšana un ielāde
-│   ├── dataset.py                # datu kopas, reālo datu sadalīšana, batch no līdzīga platuma rindām
+│   ├── dataset.py                # datu kopas, attēla sagatavošana (melnbalts), reālo datu sadalīšana, batch no līdzīga platuma rindām
+│   ├── augment.py                # reālo rindu augmentācija apmācības laikā
+│   ├── preview_preprocess.py     # parāda, ko modelis redz pēc melnbaltās apstrādes (pārbaudei pirms apmācības)
 │   ├── synthetic_data.py         # sintētisko attēlu ģenerators
 │   ├── make_synth_dataset.py     # sintētiskās kopas ģenerēšana uz diska
 │   ├── packed_lines.py           # kopas iepakošana lasīšanai no RAM
@@ -490,7 +548,8 @@ Lokāli darba faili, kas netiek iesniegti Git (skat. `.gitignore`): `latvian_htr
 - **Reālās pārbaudes kopas ierobežojumi:** sadalījums notiek pa failu numuru blokiem, jo marķējumā nav informācijas par autoru vai lapu. Ja viena un tā pati persona ir uzrakstījusi rindas, kas nonāk gan apmācībā, gan pārbaudē, rezultāts var būt nedaudz optimistisks.
 - **Rindu sadalīšana pārlūkā** darbojas ar parastām, arī slīpām (līdz 12°) un cieši izvietotām rindām, bet stipri izliektas rindas vai rindas, kuru burti pieskaras viena otrai lielā garumā, var tikt sadalītas neprecīzi. Teksts no blakus lapas, kas pilnībā redzams foto (nepieskaras foto malai), var nonākt rindu attēlos.
 - **CTC garuma ierobežojums:** izvades garums `T = W / 2` (ar `x_stride=4`: `W / 4`) nedrīkst būt mazāks par teksta garumu; pārāk šauri attēli ar garu tekstu netiks pareizi apmācīti (`train.py` par to brīdina).
-- **`--resume`** atjauno tikai svarus, nevis pilnu apmācības stāvokli.
+- **Melnbaltā pārveidošana** ir cieta robeža: ļoti blāvi zīmuļa triepieni (tinte mazāk nekā 25 % tumšāka par papīru) tiek zaudēti, bet tumšas ēnas vai biezas rūtiņu līnijas retos gadījumos var palikt kā sīki punkti. To nevar pilnībā pārbaudīt bez īstajiem attēliem, tāpēc pēc pirmās apmācības ieteicams apskatīt dažas rindas pēc apstrādes un pārliecināties, ka triepieni nav pazuduši. Parametri atrodas `dataset.py` (`BW_*`).
+- **`--continue-from`** neatjauno datu secību: epohas sākas no jauna (tas nav kritiski).
 - **Fontu licences:** pirms projekta publiskas izplatīšanas jāpārbauda mapē `fonts/` esošo fontu licences (arī `default.ttf`, ja to pievienojat).
 - **Pārbaudes rīks (`verity_labels.py`):** nepārbauda, vai etiķete satur tikai alfabēta rakstzīmes; apgriešana pārraksta attēlu failus (oriģināli paliek `_originals/`); projektā nav automātisku testu šim rīkam.
 - **Pārsvītrotie vārdi:** dažās marķēto datu partijās tie ir izlaisti, nevis atzīmēti ar `¤`, tāpēc modelis no šīm rindām neiemācās atpazīt svītrojumus.
@@ -500,11 +559,11 @@ Lokāli darba faili, kas netiek iesniegti Git (skat. `.gitignore`): `latvian_htr
 
 ## Ceļvedis
 
-1. Apmācīt modeli no jauna ar paplašināto alfabētu (sintētika + reālie dati), pārbaudīt rezultātu uz atdalītās reālās kopas.
-2. Atjaunot web serveri jaunajam modelim: `alphabet_table.py`, čekpoints, pēc vajadzības `htr_numpy.py`.
+1. Apmācīt modeli no jauna ar paplašināto alfabētu (sintētika + reālie dati) pēc secības, kas aprakstīta sadaļā [Ieteicamā apmācības secība](#ieteicamā-apmācības-secība), un pārbaudīt rezultātu uz atdalītās reālās kopas.
+2. Atjaunot web serveri jaunajam modelim: `alphabet_table.py`, čekpoints, **melnbaltā apstrāde** `htr_numpy.py` (skat. [Attēla sagatavošana](#attēla-sagatavošana)).
 3. Savākt un marķēt vēl lielāku, daudzveidīgāku reālā rokraksta datu kopu (dažādi cilvēki, pildspalvas, papīrs, foto kvalitāte), tostarp no lietotājiem, kas piekrita AI apmācībai; visu jauno marķējumu pirms apmācības pārbaudīt ar `verity_labels.py`. Ja iespējams, marķējumā saglabāt informāciju par autoru, lai pārbaudes kopu varētu atdalīt pa personām.
 4. Papildināt augmentāciju reālajiem datiem (papīra tekstūra, ēnas, perspektīva, apgaismojums).
-5. Saglabāt čekpointā arī optimizētāja un soļu stāvokli, lai apmācību varētu pilnībā atsākt.
+5. Atsevišķa gala testa kopa, ko neizmanto ne apmācībā, ne čekpointa izvēlē.
 6. Ticamības vērtības katram vārdam, lai lietotnē varētu atkal ieslēgt nedrošo vārdu izcelšanu.
 
 ---
@@ -530,16 +589,3 @@ Zemāk redzams iepriekšējā modeļa (`crnn_best_migrated.pt`, 137 klases) mēr
 | Sintētiskie (svaigi) | 400 | 0.010 (precīzi sakrīt 325 no 400) |
 
 Atšķirība starp sintētiku un reālu rokrakstu parāda, ka modelis labi lasa ģeneratora rakstu, bet reālo rokrakstu vēl nolasa slikti. Pēc pārtrenēšanas rezultāti jāpārmēra ar `python evaluate.py --checkpoint ... --real-split val`.
-
-## Uzlabojumu prioritātes
-
-Uzdevumu, kas jāisteno līdz GOLD versijai, saraksts ar to ietekmi, darba apjomu un mūsu lēmumu
-
-| Uzlabojums | Ietekme | Darba apjoms | Lēmums |
-| --- | --- | --- | --- |
-| Reālu datu skaitu palielināšana | Augsta | Liels | Sakām uzreiz |
-| Modeļu turpmāka apmacīšana | Augsta | Vidējais | Tiklīdz ir reāli dati, uzreiz sakam |
-| Log in istenošana | Augsta | Ausgta | Paralēli ar reāliem datiem izdarām to |
-| Saglabāta .csv faila lietotāja editorā rediģēšana | Videjais | Liels | Nav prioritāte, bet ir jāisteno |
-| Web lietotnes vizuālais uzlabojums | Videjais | Videjais | Izdarisim, ja paliks laiks |
-| Vārdu izcelšana editorā | Mazs | Liels | Darisim, ja pabeigsim parējo |
