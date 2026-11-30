@@ -538,6 +538,5 @@ Atšķirība starp sintētiku un reālu rokrakstu parāda, ka modelis labi lasa 
 | Reālu datu skaitu palielināšana | Augsta | Liels | Sakām uzreiz |
 | Modeļu turpmāka apmacīšana | Augsta | Vidējais | Tiklīdz ir reāli dati, uzreiz sakam |
 | Saglabāta .csv faila lietotāja editorā rediģēšana | Videjais | Liels | Nav prioritāte, bet ir jāisteno |
-| --- | --- | --- | --- |
 | Web lietotnes vizuālais uzlabojums | Videjais | Videjais | Izdarisim, ja paliks laiks |
 | Vārdu izcelšana editorā | Mazs | Liels | Darisim, ja pabeigsim parējo |
