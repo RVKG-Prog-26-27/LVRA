@@ -26,6 +26,7 @@
 9. [Ceļvedis](#ceļvedis)
 10. [Papildu dokumentācija](#papildu-dokumentācija)
 11. [Vēsturiskie testēšanas rezultāti](#vēsturiskie-testēšanas-rezultāti)
+12. [Uzlabojumu prioritātes](#uzlabojumu-prioritātes)
 
 ---
 
@@ -529,3 +530,14 @@ Zemāk redzams iepriekšējā modeļa (`crnn_best_migrated.pt`, 137 klases) mēr
 | Sintētiskie (svaigi) | 400 | 0.010 (precīzi sakrīt 325 no 400) |
 
 Atšķirība starp sintētiku un reālu rokrakstu parāda, ka modelis labi lasa ģeneratora rakstu, bet reālo rokrakstu vēl nolasa slikti. Pēc pārtrenēšanas rezultāti jāpārmēra ar `python evaluate.py --checkpoint ... --real-split val`.
+
+## Uzlabojumu prioritātes
+
+| Uzlabojums | Ietekme | Darba apjoms | Lēmums |
+| --- | --- | --- | --- |
+| Reālu datu skaitu palielināšana | Augsta | Liels | Sakām uzreiz |
+| Modeļu turpmāka apmacīšana | Augsta | Vidējais | Tiklīdz ir reāli dati, uzreiz sakam |
+| Saglabāta .csv faila lietotāja editorā rediģēšana | Videjais | Liels | Nav prioritāte, bet ir jāisteno |
+| --- | --- | --- | --- |
+| Web lietotnes vizuālais uzlabojums | Videjais | Videjais | Izdarisim, ja paliks laiks |
+| Vārdu izcelšana editorā | Mazs | Liels | Darisim, ja pabeigsim parējo |
