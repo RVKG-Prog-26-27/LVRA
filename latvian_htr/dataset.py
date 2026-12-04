@@ -223,22 +223,31 @@ class LineFolderDataset(Dataset):
         img, text = self.load(idx)
         return (image_to_uint8(img) if self.as_uint8 else image_to_tensor(img)), text
 
+_UPLOAD_RE = re.compile(r"^(.+)_(\d+)$")   # <prefix>_<number>: lines saved by the web server
+
+
+def real_split_key(filename: str) -> str:
+    """Group of a real line: all lines that must go to the same part (train / validation).
+    - web uploads (20261108_161530_k3f9a2_0001.png): the upload prefix, i.e. one upload = one person's photo;
+    - numbered files (0001.png): blocks of REAL_SPLIT_BLOCK consecutive numbers (as before);
+    - anything else: the file name."""
+    stem = os.path.splitext(os.path.basename(filename))[0]
+    m = _UPLOAD_RE.match(stem)
+    if m:
+        return f"upload:{m.group(1)}"
+    m = re.search(r"(\d+)$", stem)
+    return f"block{int(m.group(1)) // REAL_SPLIT_BLOCK}" if m else stem
+
 
 def is_real_val(filename: str, fraction: float) -> bool:
     """Does this real line belong to the validation part?
 
-    The decision depends only on the file name, so it does not change when new lines are added to the data set
-    (a random shuffle by index would move lines between the parts every time the data set grows).
-    Files whose names end with a number (0001.png, 0002.png, ...) are grouped in blocks of REAL_SPLIT_BLOCK
-    consecutive numbers and a block goes to one part as a whole: neighbouring lines usually come from the same
-    page and the same writer, and splitting them would make the validation result too optimistic."""
+    The decision depends only on the file name, so it does not change when new lines are added to the data set.
+    Neighbouring lines usually come from the same page and the same writer, so they must land in the same
+    part (see real_split_key); otherwise the validation result would be too optimistic."""
     if fraction <= 0:
         return False
-    stem = os.path.splitext(os.path.basename(filename))[0]
-    m = re.search(r"(\d+)$", stem)
-    key = f"block{int(m.group(1)) // REAL_SPLIT_BLOCK}" if m else stem
-    return zlib.crc32(f"real-split:{key}".encode("utf-8")) % 10000 < fraction * 10000
-
+    return zlib.crc32(f"real-split:{real_split_key(filename)}".encode("utf-8")) % 10000 < fraction * 10000
 
 def split_real(dataset: LineFolderDataset, fraction: float) -> tuple[list[int], list[int]]:
     """Indices of (train, validation) lines of a real data set. fraction=0 -> everything is for training."""
