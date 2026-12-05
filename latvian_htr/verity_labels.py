@@ -1,3 +1,4 @@
+import argparse
 import csv
 import json
 import os
@@ -8,6 +9,7 @@ import time
 import subprocess
 import re
 import math
+import sys
 import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import messagebox
@@ -18,13 +20,58 @@ from pathlib import Path
 from report_nav import ReportNavigator   # problem list from check_labels.py (F3 / F4)
 
 BASE = Path(__file__).resolve().parent
-FOLDER = BASE / "data" / "real_dataset" / "images"
-FOLDER_CSV = BASE / "data" / "real_dataset"
-CSV_PATH = FOLDER_CSV / "labels.csv"
 
+# ---------------------------------------------------------------- what to open
+# Change DATA_SOURCE here, or pass it on the command line (the command line wins):
+#     python verity_labels.py                  # the default below
+#     python verity_labels.py --source test    # the test set made by make_test_set.py
+#     python verity_labels.py --source report  # real data, only the lines from labels_check_report.csv
+#     python verity_labels.py --source real    # the whole real data set
+#     python verity_labels.py --source test --data data/test_set_2   # any other folder with labels.csv
+#
+#   real    data/real_dataset (labels.csv + images/), every line
+#   test    data/test_set     (labels.csv with the extra 'source' column + images/), every line
+#   report  data/real_dataset, but Enter / Alt+arrows / PgUp/PgDn only visit the lines that still
+#           have a problem in labels_check_report.csv (from check_labels.py). Has its own progress.
+DATA_SOURCE = "real"
+
+SOURCES = {
+    "real":   {"data": BASE / "data" / "real_dataset", "report": BASE / "labels_check_report.csv",
+               "report_only": False, "title": "real data"},
+    "test":   {"data": BASE / "data" / "test_set", "report": BASE / "labels_check_report_test.csv",
+               "report_only": False, "title": "TEST set"},
+    "report": {"data": BASE / "data" / "real_dataset", "report": BASE / "labels_check_report.csv",
+               "report_only": True, "title": "real data, report lines only"},
+}
+
+# Filled in by use_source() (called from main() before the window is made)
+SOURCE_NAME = DATA_SOURCE
+REPORT_ONLY = False
+FOLDER_CSV = SOURCES["real"]["data"]          # folder with labels.csv
+FOLDER = FOLDER_CSV / "images"                # folder with the line images
+CSV_PATH = FOLDER_CSV / "labels.csv"
+REPORT_PATH = SOURCES["real"]["report"]       # check_labels.py report used by F3 / F4
 PROGRESS_PATH = os.path.join(FOLDER, ".verify_progress")
-SETTINGS_PATH = os.path.join(FOLDER, ".verify_settings.json")
 ORIG_DIR = os.path.join(FOLDER, "_originals")
+# the media slots / layout settings are the same for every source
+SETTINGS_PATH = os.path.join(SOURCES["real"]["data"] / "images", ".verify_settings.json")
+
+
+def use_source(name, data=None):
+    """Points all paths at one data source. data: optional folder that replaces the source's default."""
+    global SOURCE_NAME, REPORT_ONLY, FOLDER_CSV, FOLDER, CSV_PATH, REPORT_PATH, PROGRESS_PATH, ORIG_DIR
+    if name not in SOURCES:
+        raise ValueError(f"unknown data source {name!r}, choose one of: {', '.join(SOURCES)}")
+    src = SOURCES[name]
+    SOURCE_NAME = name
+    REPORT_ONLY = src["report_only"]
+    FOLDER_CSV = Path(data).resolve() if data else Path(src["data"])
+    images = FOLDER_CSV / "images"
+    FOLDER = images if images.is_dir() else FOLDER_CSV     # a folder without images/ keeps them next to labels.csv
+    CSV_PATH = FOLDER_CSV / "labels.csv"
+    REPORT_PATH = Path(src["report"])
+    PROGRESS_PATH = os.path.join(FOLDER, ".verify_progress_report" if REPORT_ONLY else ".verify_progress")
+    ORIG_DIR = os.path.join(FOLDER, "_originals")
 PRIKOL_DIR = BASE / "prikol"   # GIFs for the slots are taken from this folder
 
 # Cosmic Purple theme
@@ -194,9 +241,17 @@ def read_rows(path):
     else:
         raise RuntimeError("Could not read labels.csv")
     header = rows[0]
-    data = [[r[0], ",".join(r[1:]) if len(r) > 2 else (r[1] if len(r) > 1 else "")]
-            for r in rows[1:] if r]
-    return header, data
+    n_extra = max(len(header) - 2, 0)          # e.g. the test set: filename,text,source
+    data, extra = [], []
+    for r in rows[1:]:
+        if not r:
+            continue
+        r = r + [""] * (2 + n_extra - len(r))
+        tail = r[len(r) - n_extra:] if n_extra else []
+        body = r[1:len(r) - n_extra] if n_extra else r[1:]
+        data.append([r[0], ",".join(body)])    # unquoted commas inside the text are joined back
+        extra.append(tail)
+    return header, data, extra
 
 
 def make_button(parent, text, command):
@@ -432,12 +487,12 @@ class MediaSlot:
 class App:
     def __init__(self, root):
         self.root = root
-        root.title("🌌 Checking — Cosmic Purple Edition")
+        root.title(f"🌌 Checking — {SOURCES[SOURCE_NAME]['title']} — {CSV_PATH} — Cosmic Purple Edition")
         root.geometry("1500x720")
         root.minsize(950, 420)
         root.configure(bg=BG)
 
-        self.header, self.rows = read_rows(CSV_PATH)
+        self.header, self.rows, self.extra = read_rows(CSV_PATH)
         self.original = [r[1] for r in self.rows]
         self.dirty = False
         self.photo = None
@@ -592,6 +647,10 @@ class App:
         root.protocol("WM_DELETE_WINDOW", self.on_close)
 
         self.report = ReportNavigator(self, globals())
+        if REPORT_ONLY:
+            rows = self.report_rows()
+            if rows and self.idx not in rows:      # start at the first problem from the saved place on
+                self.idx = next((i for i in rows if i > self.idx), rows[0])
         self.init_stars()
         self.animate_stars()
         self.load_current()
@@ -789,7 +848,7 @@ class App:
         with open(tmp, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(self.header)
-            w.writerows(self.rows)
+            w.writerows(r + e for r, e in zip(self.rows, self.extra))
         os.replace(tmp, CSV_PATH)
         self.dirty = False
         changed = sum(1 for a, r in zip(self.original, self.rows) if a != r[1])
@@ -818,7 +877,14 @@ class App:
             self.save_progress()
             return
         fn, txt = self.rows[self.idx]
-        self.info.config(text=f"{self.idx + 1} / {len(self.rows)}")
+        info = f"{self.idx + 1} / {len(self.rows)}"
+        if REPORT_ONLY:
+            rows = self.report_rows()
+            pos = f"{rows.index(self.idx) + 1} / {len(rows)}" if self.idx in rows else f"fixed ({len(rows)} left)"
+            info = f"problem {pos}    line {info}"
+        elif SOURCE_NAME != "real":
+            info = f"[{SOURCE_NAME}]  {info}"
+        self.info.config(text=info)
         cropped = os.path.exists(os.path.join(ORIG_DIR, fn))
         self.name.config(text=fn + ("   [cutted]" if cropped else ""))
         self.text.delete("1.0", "end")
@@ -1083,6 +1149,7 @@ class App:
                 pass
         del self.rows[self.idx]
         del self.original[self.idx]
+        del self.extra[self.idx]
         self._cache = None
         self.sel = None
         self.dirty = True
@@ -1154,6 +1221,7 @@ class App:
                 images_relative + "/",
                 f":(exclude,glob){images_relative}/_originals/**",
                 f":(exclude){images_relative}/.verify_progress",
+                f":(exclude){images_relative}/.verify_progress_report",
                 f":(exclude){images_relative}/.verify_settings.json",
             ]
 
@@ -1205,9 +1273,14 @@ class App:
 
             current_file = self.rows[self.idx][0] if self.rows else "end"
 
-            commit_message = (
-                f"real data 0.{version} checked till {current_file}"
-            )
+            if SOURCE_NAME == "test":       # the test set has no version numbers of its own
+                commit_message = f"test data checked till {current_file}"
+            elif SOURCE_NAME == "report":
+                commit_message = f"real data 0.{version} report fixes till {current_file}"
+            else:
+                commit_message = (
+                    f"real data 0.{version} checked till {current_file}"
+                )
 
             commit = subprocess.run(
                 [
@@ -1278,11 +1351,30 @@ class App:
         self.clear_selection()
         return "break"
 
+    def report_rows(self):
+        """Report mode: the row indices that still have an open problem (kind filter of F4 applied)."""
+        return sorted({i for i, _, _ in self.report.problems(True)})
+
+    def report_step(self, step):
+        """Report mode: the row `step` problem lines away from the current one (None if there is none)."""
+        rows = self.report_rows()
+        if step > 0:
+            after = [i for i in rows if i > self.idx]
+            return after[min(step, len(after)) - 1] if after else None
+        before = [i for i in rows if i < self.idx]
+        return before[max(len(before) + step, 0)] if before else None
+
     def go(self, step):
         if not self.rows:
             return "break"
         self.commit_text()
-        new = min(max(self.idx + step, 0), len(self.rows) - 1)
+        if REPORT_ONLY:
+            new = self.report_step(step)
+            if new is None:
+                self.set_status("No more problem lines in this direction", OK_COLOR)
+                return "break"
+        else:
+            new = min(max(self.idx + step, 0), len(self.rows) - 1)
         if new != self.idx:
             self.idx = new
             self.load_current()
@@ -1294,7 +1386,16 @@ class App:
         self.commit_text()
         if self.dirty:
             self.save()
-        if self.idx >= len(self.rows) - 1:
+        if REPORT_ONLY:
+            new = self.report_step(1)
+            if new is None:
+                left = len(self.report_rows())
+                self.set_status("That was the last problem line" + (f" ({left} still open above, F3 wraps around)"
+                                                                    if left else ". All fixed!"), OK_COLOR)
+            else:
+                self.idx = new
+                self.load_current()
+        elif self.idx >= len(self.rows) - 1:
             self.set_status("This is the last line")
         else:
             self.idx += 1
@@ -1354,12 +1455,42 @@ class App:
         self.root.destroy()
 
 
-def main():
+def parse_args(argv=None):
+    ap = argparse.ArgumentParser(description="Check and fix the labels of a line data set.")
+    ap.add_argument("--source", "-s", choices=list(SOURCES), default=DATA_SOURCE,
+                    help=f"what to open (default: DATA_SOURCE = {DATA_SOURCE!r} at the top of this file)")
+    ap.add_argument("--data", default=None,
+                    help="another folder with labels.csv (+ images/) instead of the source's default folder")
+    return ap.parse_args(argv)
+
+
+def startup_error(text):
+    root = tk.Tk()
+    root.withdraw()
+    messagebox.showerror("Error", text)
+    root.destroy()
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    use_source(args.source, args.data)
+    print(f"verity_labels: source={SOURCE_NAME}  labels={CSV_PATH}  images={FOLDER}")
     if not os.path.exists(CSV_PATH):
-        root = tk.Tk()
-        root.withdraw()
-        messagebox.showerror("Error", f"File not found:\n{CSV_PATH}")
+        hint = ("\n\nMake the test set first: python make_test_set.py ..." if SOURCE_NAME == "test" else "")
+        startup_error(f"File not found:\n{CSV_PATH}{hint}")
         return
+    with open(CSV_PATH, "rb") as f:
+        if f.read(40).startswith(b"version https://git-lfs"):
+            startup_error(f"{CSV_PATH}\nis only a Git LFS pointer. Run 'git lfs pull' first.")
+            return
+    if REPORT_ONLY and not os.path.exists(REPORT_PATH):
+        startup_error(f"Report not found:\n{REPORT_PATH}\n\nMake it first: python check_labels.py --ctc")
+        return
+    if REPORT_ONLY:
+        with open(REPORT_PATH, "rb") as f:
+            if f.read(40).startswith(b"version https://git-lfs"):
+                startup_error(f"{REPORT_PATH}\nis only a Git LFS pointer. Run 'git lfs pull' first.")
+                return
     root = tk.Tk()
     App(root)
     root.mainloop()
