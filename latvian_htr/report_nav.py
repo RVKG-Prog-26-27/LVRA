@@ -7,7 +7,8 @@ What it gives you inside verity_labels.py:
                     "Open report...", "Re-run check" (saves labels.csv, runs check_labels.py --ctc, reloads)
   * the status line shows the problem of the line you are on (when the line is fixed, the problem disappears
     from the list by itself: every problem is checked again against the CURRENT text)
-The report is read from latvian_htr/labels_check_report.csv automatically at start (if it exists).
+The report is read automatically at start (if it exists) from REPORT_PATH of verity_labels.py:
+latvian_htr/labels_check_report.csv for the real data, labels_check_report_test.csv for the test set.
 It is installed into verity_labels.py by install_report_navigator.py (no manual editing needed).
 """
 import csv
@@ -30,7 +31,7 @@ class ReportNavigator:
     def __init__(self, app, g):
         """app: the verity_labels App; g: globals() of verity_labels.py (colours, paths, make_button, Image)."""
         self.app, self.g = app, g
-        self.path = Path(g["BASE"]) / REPORT_NAME
+        self.path = Path(g.get("REPORT_PATH") or Path(g["BASE"]) / REPORT_NAME)
         self.items = []                  # (kind, filename, detail) from the report
         self.not_navigable = Counter()
         self.kind_filter = "all"
@@ -289,7 +290,7 @@ class ReportNavigator:
             self.load(path)
 
     def rerun(self):
-        """Saves labels.csv, runs check_labels.py --ctc in the project folder and loads the new report."""
+        """Saves labels.csv, runs check_labels.py --ctc on the open data set and loads the new report."""
         app, base = self.app, Path(self.g["BASE"])
         script = base / "check_labels.py"
         if not script.exists():
@@ -298,11 +299,13 @@ class ReportNavigator:
         app.commit_text()
         if app.dirty:
             app.save()
-        app.set_status("Running check_labels.py --ctc ...")
+        data = Path(self.g.get("FOLDER_CSV") or base / "data" / "real_dataset")
+        report = Path(self.g.get("REPORT_PATH") or base / REPORT_NAME)
+        app.set_status(f"Running check_labels.py --ctc on {data.name} ...")
         app.root.update_idletasks()
         env = dict(os.environ, PYTHONIOENCODING="utf-8")
         try:
-            res = subprocess.run([sys.executable, str(script), "--ctc", "--report", str(base / REPORT_NAME)],
+            res = subprocess.run([sys.executable, str(script), "--ctc", "--data", str(data), "--report", str(report)],
                                  cwd=str(base), capture_output=True, text=True, encoding="utf-8", errors="replace",
                                  env=env, timeout=900)
         except Exception as ex:
@@ -311,4 +314,4 @@ class ReportNavigator:
         if res.returncode not in (0, 1):                  # 1 = problems found (normal), anything else = a crash
             messagebox.showerror("Check", (res.stderr or res.stdout or "check_labels.py failed")[-1500:])
             return
-        self.load(base / REPORT_NAME)
+        self.load(report)
