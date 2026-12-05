@@ -22,7 +22,7 @@ def _chance(p: float, strength: float) -> bool:
     return random.random() < min(1.0, p * strength)
 
 
-def augment_line(img: Image.Image, strength: float = 1.0) -> Image.Image:
+def augment_line(img: Image.Image, strength: float = 0.5) -> Image.Image:
     """img: a line of any height; returns a grayscale line of height TARGET_HEIGHT.
     strength scales the probability of every change (0 = nothing is changed except the resize)."""
     img = img.convert("L")
@@ -68,7 +68,7 @@ def augment_line(img: Image.Image, strength: float = 1.0) -> Image.Image:
     elif _chance(0.06, strength):                         # thinner strokes
         img = img.filter(ImageFilter.MaxFilter(3))
     if _chance(0.6, strength):                            # contrast / brightness
-        img = ImageEnhance.Contrast(img).enhance(random.uniform(0.75, 1.25))
+        img = ImageEnhance.Contrast(img).enhance(random.uniform(0.9, 1.25))
         img = ImageEnhance.Brightness(img).enhance(random.uniform(0.85, 1.1))
     if _chance(0.5, strength):                            # uneven light: a shadow gradient along the line
         arr = np.asarray(img, dtype=np.float32)
@@ -77,15 +77,15 @@ def augment_line(img: Image.Image, strength: float = 1.0) -> Image.Image:
         img = Image.fromarray(np.clip(arr * gx * gy, 0, 255).astype(np.uint8))
 
     # --- camera ---
-    if _chance(0.25, strength):
-        img = img.filter(ImageFilter.GaussianBlur(radius=random.uniform(0.3, 0.8)))
+    if _chance(0.15, strength):
+        img = img.filter(ImageFilter.GaussianBlur(radius=random.uniform(0.3, 0.6)))
     if _chance(0.4, strength):
         rng = np.random.default_rng(random.getrandbits(64))
         arr = np.asarray(img, dtype=np.float32) + rng.standard_normal((h, w), dtype=np.float32) * random.uniform(2, 8)
         img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
     if _chance(0.2, strength):
         buf = io.BytesIO()
-        img.save(buf, "JPEG", quality=random.randint(35, 85))
+        img.save(buf, "JPEG", quality=random.randint(50, 90))
         buf.seek(0)
         img = Image.open(buf).convert("L")
     return img
