@@ -1,3 +1,4 @@
+import argparse
 import csv
 import json
 import os
@@ -8,6 +9,7 @@ import time
 import subprocess
 import re
 import math
+import sys
 import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import messagebox
@@ -18,13 +20,58 @@ from pathlib import Path
 from report_nav import ReportNavigator   # problem list from check_labels.py (F3 / F4)
 
 BASE = Path(__file__).resolve().parent
-FOLDER = BASE / "data" / "real_dataset" / "images"
-FOLDER_CSV = BASE / "data" / "real_dataset"
-CSV_PATH = FOLDER_CSV / "labels.csv"
 
+# ---------------------------------------------------------------- what to open
+# Change DATA_SOURCE here, or pass it on the command line (the command line wins):
+#     python verity_labels.py                  # the default below
+#     python verity_labels.py --source test    # the test set made by make_test_set.py
+#     python verity_labels.py --source report  # real data, only the lines from labels_check_report.csv
+#     python verity_labels.py --source real    # the whole real data set
+#     python verity_labels.py --source test --data data/test_set_2   # any other folder with labels.csv
+#
+#   real    data/real_dataset (labels.csv + images/), every line
+#   test    data/test_set     (labels.csv with the extra 'source' column + images/), every line
+#   report  data/real_dataset, but Enter / Alt+arrows / PgUp/PgDn only visit the lines that still
+#           have a problem in labels_check_report.csv (from check_labels.py). Has its own progress.
+DATA_SOURCE = "real"
+
+SOURCES = {
+    "real":   {"data": BASE / "data" / "real_dataset", "report": BASE / "labels_check_report.csv",
+               "report_only": False, "title": "real data"},
+    "test":   {"data": BASE / "data" / "test_set", "report": BASE / "labels_check_report_test.csv",
+               "report_only": False, "title": "TEST set"},
+    "report": {"data": BASE / "data" / "real_dataset", "report": BASE / "labels_check_report.csv",
+               "report_only": True, "title": "real data, report lines only"},
+}
+
+# Filled in by use_source() (called from main() before the window is made)
+SOURCE_NAME = DATA_SOURCE
+REPORT_ONLY = False
+FOLDER_CSV = SOURCES["real"]["data"]          # folder with labels.csv
+FOLDER = FOLDER_CSV / "images"                # folder with the line images
+CSV_PATH = FOLDER_CSV / "labels.csv"
+REPORT_PATH = SOURCES["real"]["report"]       # check_labels.py report used by F3 / F4
 PROGRESS_PATH = os.path.join(FOLDER, ".verify_progress")
-SETTINGS_PATH = os.path.join(FOLDER, ".verify_settings.json")
 ORIG_DIR = os.path.join(FOLDER, "_originals")
+# the media slots / layout settings are the same for every source
+SETTINGS_PATH = os.path.join(SOURCES["real"]["data"] / "images", ".verify_settings.json")
+
+
+def use_source(name, data=None):
+    """Points all paths at one data source. data: optional folder that replaces the source's default."""
+    global SOURCE_NAME, REPORT_ONLY, FOLDER_CSV, FOLDER, CSV_PATH, REPORT_PATH, PROGRESS_PATH, ORIG_DIR
+    if name not in SOURCES:
+        raise ValueError(f"unknown data source {name!r}, choose one of: {', '.join(SOURCES)}")
+    src = SOURCES[name]
+    SOURCE_NAME = name
+    REPORT_ONLY = src["report_only"]
+    FOLDER_CSV = Path(data).resolve() if data else Path(src["data"])
+    images = FOLDER_CSV / "images"
+    FOLDER = images if images.is_dir() else FOLDER_CSV     # a folder without images/ keeps them next to labels.csv
+    CSV_PATH = FOLDER_CSV / "labels.csv"
+    REPORT_PATH = Path(src["report"])
+    PROGRESS_PATH = os.path.join(FOLDER, ".verify_progress_report" if REPORT_ONLY else ".verify_progress")
+    ORIG_DIR = os.path.join(FOLDER, "_originals")
 PRIKOL_DIR = BASE / "prikol"   # GIFs for the slots are taken from this folder
 
 # Cosmic Purple theme
@@ -63,6 +110,13 @@ RESAMPLE_FAST = getattr(Image, "Resampling", Image).BILINEAR
 # Zoom settings
 ZOOM_STEP = 1.2
 ZOOM_MAX = 10.0
+
+# Rotate settings
+ROTATE_FINE_STEP = 1.0             # degrees for Ctrl+Shift+Left / Right (straighten a slanted line)
+
+# Delete settings
+RENUMBER_ON_DELETE = True          # after a delete, 0043.png -> 0042.png, 0044.png -> 0043.png, ... (numbered names only)
+TRASH_DIR_NAME = "_deleted"        # deleted images are moved here (inside the images folder), never removed
 
 # Starfield settings
 STAR_COUNT = 260
@@ -194,9 +248,17 @@ def read_rows(path):
     else:
         raise RuntimeError("Could not read labels.csv")
     header = rows[0]
-    data = [[r[0], ",".join(r[1:]) if len(r) > 2 else (r[1] if len(r) > 1 else "")]
-            for r in rows[1:] if r]
-    return header, data
+    n_extra = max(len(header) - 2, 0)          # e.g. the test set: filename,text,source
+    data, extra = [], []
+    for r in rows[1:]:
+        if not r:
+            continue
+        r = r + [""] * (2 + n_extra - len(r))
+        tail = r[len(r) - n_extra:] if n_extra else []
+        body = r[1:len(r) - n_extra] if n_extra else r[1:]
+        data.append([r[0], ",".join(body)])    # unquoted commas inside the text are joined back
+        extra.append(tail)
+    return header, data, extra
 
 
 def make_button(parent, text, command):
@@ -432,16 +494,17 @@ class MediaSlot:
 class App:
     def __init__(self, root):
         self.root = root
-        root.title("🌌 Checking — Cosmic Purple Edition")
+        root.title(f"🌌 Checking — {SOURCES[SOURCE_NAME]['title']} — {CSV_PATH} — Cosmic Purple Edition")
         root.geometry("1500x720")
         root.minsize(950, 420)
         root.configure(bg=BG)
 
-        self.header, self.rows = read_rows(CSV_PATH)
+        self.header, self.rows, self.extra = read_rows(CSV_PATH)
         self.original = [r[1] for r in self.rows]
         self.dirty = False
         self.photo = None
         self.idx = self.load_progress()
+        self.undo_stack = []               # deleted lines of this session, for Ctrl+Shift+Z
 
         # Starfield animation state
         self.stars = []
@@ -514,9 +577,12 @@ class App:
         btns = tk.Frame(top, bg=PANEL)
         btns.pack(fill="x", pady=(8, 0))
         make_button(btns, "Crop (Ctrl+R)", self.apply_crop).pack(side="left", padx=(0, 6))
+        make_button(btns, "⟲ 90° (Ctrl+L)", lambda: self.rotate(90)).pack(side="left", padx=(0, 6))
+        make_button(btns, "⟳ 90° (Ctrl+Shift+L)", lambda: self.rotate(-90)).pack(side="left", padx=(0, 6))
         make_button(btns, "Original (Ctrl+B)", self.restore_original).pack(side="left", padx=(0, 6))
         make_button(btns, "Deselect (Esc)", self.clear_selection).pack(side="left")
         make_button(btns, "🗑 Delete", self.delete_current).pack(side="right")
+        make_button(btns, "↶ Undo delete", self.undo_delete).pack(side="right", padx=(0, 6))
 
         bottom = tk.Frame(vpane, bg=PANEL)
         notes = tk.Frame(bottom, bg=PANEL)
@@ -528,10 +594,11 @@ class App:
             "Enter - continue  Spec - ¤  Alt+←/→ - back/forward\n"
             "PgUp/PgDn - ±10    Ctrl+F - search    Ctrl+S - save\n"
             "Ctrl+Wheel - zoom    Ctrl+0 - reset zoom    Wheel / RMB drag - pan\n"
-            "🗑 Delete (right button) - deletes line AND file\n"
+            f"Ctrl+L / Ctrl+Shift+L - rotate 90° left / right    Ctrl+Shift+←/→ - rotate {ROTATE_FINE_STEP:g}°\n"
+            "🗑 Delete - line + image (to _deleted/, later files renumbered)    Ctrl+Shift+Z - undo delete\n"
             "Media slots: click - next, right click - random\n"
             "F3 / Shift+F3 - next / prev problem    F4 - problem list",
-            ("Segoe UI", 9), MUTED, 6, width=40)
+            ("Segoe UI", 9), MUTED, 7, width=40)
         self.hints.pack(fill="both", expand=True, pady=(4, 0))
         report_row = tk.Frame(notes, bg=PANEL)
         report_row.pack(fill="x", pady=(6, 0))
@@ -579,6 +646,11 @@ class App:
             w.bind("<Control-f>", self.goto)
             w.bind("<Control-s>", self.on_save_key)
             w.bind("<Control-r>", self.on_crop_key)
+            w.bind("<Control-Z>", self.undo_delete)                   # Ctrl+Shift+Z
+            w.bind("<Control-l>", lambda e: self.rotate(90))
+            w.bind("<Control-L>", lambda e: self.rotate(-90))          # Ctrl+Shift+L
+            w.bind("<Control-Shift-Left>", lambda e: self.rotate(ROTATE_FINE_STEP))
+            w.bind("<Control-Shift-Right>", lambda e: self.rotate(-ROTATE_FINE_STEP))
             w.bind("<Control-b>", self.on_restore_key)
             w.bind("<Escape>", self.on_escape)
             w.bind("<Control-Key-0>", self.on_zoom_reset_key)
@@ -592,6 +664,10 @@ class App:
         root.protocol("WM_DELETE_WINDOW", self.on_close)
 
         self.report = ReportNavigator(self, globals())
+        if REPORT_ONLY:
+            rows = self.report_rows()
+            if rows and self.idx not in rows:      # start at the first problem from the saved place on
+                self.idx = next((i for i in rows if i > self.idx), rows[0])
         self.init_stars()
         self.animate_stars()
         self.load_current()
@@ -777,8 +853,10 @@ class App:
             self.rows[self.idx][1] = new
             self.dirty = True
 
-    def save(self):
-        self.commit_text()
+    def save(self, commit=True):
+        """commit=False: the text box still shows a line that is gone (delete / undo), do not copy it."""
+        if commit:
+            self.commit_text()
         if not self.dirty:
             self.set_status("No changes")
             return
@@ -789,7 +867,7 @@ class App:
         with open(tmp, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(self.header)
-            w.writerows(self.rows)
+            w.writerows(r + e for r, e in zip(self.rows, self.extra))
         os.replace(tmp, CSV_PATH)
         self.dirty = False
         changed = sum(1 for a, r in zip(self.original, self.rows) if a != r[1])
@@ -818,7 +896,14 @@ class App:
             self.save_progress()
             return
         fn, txt = self.rows[self.idx]
-        self.info.config(text=f"{self.idx + 1} / {len(self.rows)}")
+        info = f"{self.idx + 1} / {len(self.rows)}"
+        if REPORT_ONLY:
+            rows = self.report_rows()
+            pos = f"{rows.index(self.idx) + 1} / {len(rows)}" if self.idx in rows else f"fixed ({len(rows)} left)"
+            info = f"problem {pos}    line {info}"
+        elif SOURCE_NAME != "real":
+            info = f"[{SOURCE_NAME}]  {info}"
+        self.info.config(text=info)
         cropped = os.path.exists(os.path.join(ORIG_DIR, fn))
         self.name.config(text=fn + ("   [cutted]" if cropped else ""))
         self.text.delete("1.0", "end")
@@ -1045,6 +1130,56 @@ class App:
         self.name.config(text=self.rows[self.idx][0] + "   [cropped]")
         self.show_image()
 
+    @staticmethod
+    def edge_color(im):
+        """Most common colour on the border of the image: fills the corners that a small rotation opens up."""
+        rgb = im.convert("RGB")
+        w, h = rgb.size
+        px = [rgb.getpixel((x, y)) for x in range(0, w, max(1, w // 200)) for y in (0, h - 1)]
+        px += [rgb.getpixel((x, y)) for y in range(0, h, max(1, h // 50)) for x in (0, w - 1)]
+        return max(set(px), key=px.count)
+
+    def rotate(self, degrees):
+        """Rotates the image FILE counter-clockwise by `degrees` (negative = clockwise), like Crop:
+        the first change keeps a copy in _originals, "Original (Ctrl+B)" brings it back."""
+        if not self.rows:
+            return "break"
+        path = self.current_path()
+        if not os.path.exists(path):
+            self.set_status("No image to rotate", ERR_COLOR)
+            return "break"
+        fn = self.rows[self.idx][0]
+        os.makedirs(ORIG_DIR, exist_ok=True)
+        backup = os.path.join(ORIG_DIR, fn)
+        if not os.path.exists(backup):
+            shutil.copy2(path, backup)
+        with Image.open(path) as src:
+            src.load()
+            fmt = src.format
+            info = {k: v for k, v in src.info.items() if k in ("dpi",)}
+            turns = {90: Image.Transpose.ROTATE_90, -90: Image.Transpose.ROTATE_270,
+                     180: Image.Transpose.ROTATE_180, -180: Image.Transpose.ROTATE_180} \
+                if hasattr(Image, "Transpose") else \
+                {90: Image.ROTATE_90, -90: Image.ROTATE_270, 180: Image.ROTATE_180, -180: Image.ROTATE_180}
+            if degrees in turns:                       # exact quarter turns: lossless, no new pixels
+                out = src.transpose(turns[degrees])
+            else:
+                im = src.convert("RGB") if src.mode not in ("RGB", "L") else src
+                fill = self.edge_color(im)
+                if im.mode == "L":
+                    fill = fill[0]
+                out = im.rotate(degrees, resample=getattr(Image, "Resampling", Image).BICUBIC,
+                                expand=True, fillcolor=fill)
+        out.save(path, format=fmt, **info)
+        self._cache = None
+        self.sel = None
+        self.reset_view()
+        self.name.config(text=fn + "   [cutted]")
+        self.show_image()
+        way = "left" if degrees > 0 else "right"
+        self.set_status(f"Rotated {abs(degrees):g}° {way} (original in _originals, Ctrl+B restores)", OK_COLOR)
+        return "break"
+
     def restore_original(self):
         if not self.rows:
             return
@@ -1061,39 +1196,132 @@ class App:
         self.show_image()
         self.set_status("Original restored", OK_COLOR)
 
+    # ------------------------------------------------------------ delete + renumber
+    @staticmethod
+    def numbered(fn):
+        """'0042.png' -> (42, 4, '.png'); None for names that are not just a number (real_0042.png, batch_0001.png)."""
+        stem, ext = os.path.splitext(fn)
+        return (int(stem), len(stem), ext) if stem.isdigit() else None
+
+    def renumber_after(self, number, shift):
+        """Adds `shift` (-1 or +1) to the number of every numbered file whose number is > `number`:
+        the image, its _originals copy, the row in labels.csv and the problem report entries.
+        Renames go in a safe order (ascending for -1, descending for +1), so no file is overwritten."""
+        names = set()
+        for folder in (FOLDER, ORIG_DIR):
+            if os.path.isdir(folder):
+                names.update(f for f in os.listdir(folder) if os.path.isfile(os.path.join(folder, f)))
+        names.update(r[0] for r in self.rows)
+        moves = {}
+        for fn in names:
+            n = self.numbered(fn)
+            if n and n[0] > number:
+                moves[fn] = f"{n[0] + shift:0{n[1]}d}{n[2]}"
+        order = sorted(moves, key=lambda f: self.numbered(f)[0], reverse=shift > 0)
+        for folder in (FOLDER, ORIG_DIR):
+            for fn in order:
+                src = os.path.join(folder, fn)
+                if os.path.isfile(src):
+                    dst = os.path.join(folder, moves[fn])
+                    if os.path.exists(dst):
+                        raise RuntimeError(f"cannot rename {fn} -> {moves[fn]}: the target already exists")
+                    os.rename(src, dst)
+        for r in self.rows:
+            r[0] = moves.get(r[0], r[0])
+        rep = getattr(self, "report", None)
+        if rep is not None:
+            rep.items = [(k, moves.get(fn, fn), d) for k, fn, d in rep.items]
+            rep._widths = {}
+        return len(moves)
+
     def delete_current(self):
+        """Moves the image to _deleted/ (nothing is lost), removes its row from labels.csv and, with
+        RENUMBER_ON_DELETE, shifts every later numbered file down by one so the numbering has no hole.
+        "Undo delete" (Ctrl+Shift+Z) brings the last deleted line back and shifts the numbers back."""
         if not self.rows:
             self.set_status("Nothing to delete", ERR_COLOR)
             return
+        self.commit_text()
         fn = self.rows[self.idx][0]
-        if not messagebox.askyesno("Delete", f"Delete the entry and the file?\n\n{fn}"):
+        num = self.numbered(fn)
+        renumber = RENUMBER_ON_DELETE and num is not None
+        note = "\n\nAll later files will be renumbered (one number down)." if renumber else ""
+        if not messagebox.askyesno("Delete", f"Delete this line and its image?\n\n{fn}{note}\n\n"
+                                              "(the image goes to _deleted/, Ctrl+Shift+Z undoes)"):
             return
+        trash = os.path.join(FOLDER, TRASH_DIR_NAME)
+        os.makedirs(trash, exist_ok=True)
+        stamp = time.strftime("%Y%m%d-%H%M%S")
         path = self.current_path()
+        trashed, trashed_orig = None, None
         try:
-            if os.path.exists(path) and os.path.isfile(path):
-                os.remove(path)
+            if os.path.isfile(path):
+                trashed = os.path.join(trash, f"{stamp}_{fn}")
+                shutil.move(path, trashed)
+            backup = os.path.join(ORIG_DIR, fn)
+            if os.path.isfile(backup):
+                trashed_orig = os.path.join(trash, f"{stamp}_original_{fn}")
+                shutil.move(backup, trashed_orig)
         except Exception as ex:
-            messagebox.showerror("Delete", f"Could not delete the file:\n{ex}")
+            messagebox.showerror("Delete", f"Could not move the file to {TRASH_DIR_NAME}:\n{ex}")
             return
-        backup = os.path.join(ORIG_DIR, fn)
-        if os.path.exists(backup):
-            try:
-                os.remove(backup)
-            except Exception:
-                pass
+        row, orig, extra, at = self.rows[self.idx], self.original[self.idx], self.extra[self.idx], self.idx
+        try:
+            with open(os.path.join(trash, "deleted.csv"), "a", newline="", encoding="utf-8") as f:
+                csv.writer(f).writerow([stamp, fn, row[1], SOURCE_NAME])
+        except Exception:
+            pass
         del self.rows[self.idx]
         del self.original[self.idx]
+        del self.extra[self.idx]
+        moved = 0
+        if renumber:
+            try:
+                moved = self.renumber_after(num[0], -1)
+            except Exception as ex:
+                messagebox.showerror("Delete", f"Renumbering stopped:\n{ex}\n\nlabels.csv is saved as it is now; "
+                                               "run check_labels.py to see what is left.")
+                renumber = False
+        self.undo_stack.append({"at": at, "row": row, "original": orig, "extra": extra, "fn": fn,
+                                "trashed": trashed, "trashed_orig": trashed_orig,
+                                "renumbered": renumber, "number": num[0] if num else None})
         self._cache = None
         self.sel = None
         self.dirty = True
-        self.save()
-        if self.rows:
-            self.idx = min(self.idx, len(self.rows) - 1)
-        else:
-            self.idx = 0
+        self.save(commit=False)
+        self.idx = min(self.idx, len(self.rows) - 1) if self.rows else 0
         self.load_current()
-        self.set_status(f"Deleted: {fn}" + ("" if self.rows else ". The list is empty."),
-                        OK_COLOR)
+        msg = f"Deleted: {fn}" + (f", renumbered {moved} files" if moved else "")
+        self.set_status(msg + (". Ctrl+Shift+Z - undo" if self.rows else ". The list is empty."), OK_COLOR)
+
+    def undo_delete(self, _event=None):
+        if not self.undo_stack:
+            self.set_status("Nothing to undo", ERR_COLOR)
+            return "break"
+        self.commit_text()
+        u = self.undo_stack.pop()
+        try:
+            if u["renumbered"]:
+                self.renumber_after(u["number"] - 1, +1)      # frees the old number again
+            if u["trashed"] and os.path.isfile(u["trashed"]):
+                shutil.move(u["trashed"], os.path.join(FOLDER, u["fn"]))
+            if u["trashed_orig"] and os.path.isfile(u["trashed_orig"]):
+                os.makedirs(ORIG_DIR, exist_ok=True)
+                shutil.move(u["trashed_orig"], os.path.join(ORIG_DIR, u["fn"]))
+        except Exception as ex:
+            messagebox.showerror("Undo delete", f"Could not undo:\n{ex}")
+            return "break"
+        at = min(u["at"], len(self.rows))
+        self.rows.insert(at, [u["fn"], u["row"][1]])
+        self.original.insert(at, u["original"])
+        self.extra.insert(at, u["extra"])
+        self.idx = at
+        self._cache = None
+        self.dirty = True
+        self.save(commit=False)
+        self.load_current()
+        self.set_status(f"Restored: {u['fn']}", OK_COLOR)
+        return "break"
 
     def git_push(self, repo_root):
         push = subprocess.run([GIT_EXE, "push"], cwd=str(repo_root),
@@ -1153,7 +1381,9 @@ class App:
                 csv_relative,
                 images_relative + "/",
                 f":(exclude,glob){images_relative}/_originals/**",
+                f":(exclude,glob){images_relative}/{TRASH_DIR_NAME}/**",
                 f":(exclude){images_relative}/.verify_progress",
+                f":(exclude){images_relative}/.verify_progress_report",
                 f":(exclude){images_relative}/.verify_settings.json",
             ]
 
@@ -1205,9 +1435,14 @@ class App:
 
             current_file = self.rows[self.idx][0] if self.rows else "end"
 
-            commit_message = (
-                f"real data 0.{version} checked till {current_file}"
-            )
+            if SOURCE_NAME == "test":       # the test set has no version numbers of its own
+                commit_message = f"test data checked till {current_file}"
+            elif SOURCE_NAME == "report":
+                commit_message = f"real data 0.{version} report fixes till {current_file}"
+            else:
+                commit_message = (
+                    f"real data 0.{version} checked till {current_file}"
+                )
 
             commit = subprocess.run(
                 [
@@ -1278,11 +1513,30 @@ class App:
         self.clear_selection()
         return "break"
 
+    def report_rows(self):
+        """Report mode: the row indices that still have an open problem (kind filter of F4 applied)."""
+        return sorted({i for i, _, _ in self.report.problems(True)})
+
+    def report_step(self, step):
+        """Report mode: the row `step` problem lines away from the current one (None if there is none)."""
+        rows = self.report_rows()
+        if step > 0:
+            after = [i for i in rows if i > self.idx]
+            return after[min(step, len(after)) - 1] if after else None
+        before = [i for i in rows if i < self.idx]
+        return before[max(len(before) + step, 0)] if before else None
+
     def go(self, step):
         if not self.rows:
             return "break"
         self.commit_text()
-        new = min(max(self.idx + step, 0), len(self.rows) - 1)
+        if REPORT_ONLY:
+            new = self.report_step(step)
+            if new is None:
+                self.set_status("No more problem lines in this direction", OK_COLOR)
+                return "break"
+        else:
+            new = min(max(self.idx + step, 0), len(self.rows) - 1)
         if new != self.idx:
             self.idx = new
             self.load_current()
@@ -1294,7 +1548,16 @@ class App:
         self.commit_text()
         if self.dirty:
             self.save()
-        if self.idx >= len(self.rows) - 1:
+        if REPORT_ONLY:
+            new = self.report_step(1)
+            if new is None:
+                left = len(self.report_rows())
+                self.set_status("That was the last problem line" + (f" ({left} still open above, F3 wraps around)"
+                                                                    if left else ". All fixed!"), OK_COLOR)
+            else:
+                self.idx = new
+                self.load_current()
+        elif self.idx >= len(self.rows) - 1:
             self.set_status("This is the last line")
         else:
             self.idx += 1
@@ -1354,12 +1617,42 @@ class App:
         self.root.destroy()
 
 
-def main():
+def parse_args(argv=None):
+    ap = argparse.ArgumentParser(description="Check and fix the labels of a line data set.")
+    ap.add_argument("--source", "-s", choices=list(SOURCES), default=DATA_SOURCE,
+                    help=f"what to open (default: DATA_SOURCE = {DATA_SOURCE!r} at the top of this file)")
+    ap.add_argument("--data", default=None,
+                    help="another folder with labels.csv (+ images/) instead of the source's default folder")
+    return ap.parse_args(argv)
+
+
+def startup_error(text):
+    root = tk.Tk()
+    root.withdraw()
+    messagebox.showerror("Error", text)
+    root.destroy()
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    use_source(args.source, args.data)
+    print(f"verity_labels: source={SOURCE_NAME}  labels={CSV_PATH}  images={FOLDER}")
     if not os.path.exists(CSV_PATH):
-        root = tk.Tk()
-        root.withdraw()
-        messagebox.showerror("Error", f"File not found:\n{CSV_PATH}")
+        hint = ("\n\nMake the test set first: python make_test_set.py ..." if SOURCE_NAME == "test" else "")
+        startup_error(f"File not found:\n{CSV_PATH}{hint}")
         return
+    with open(CSV_PATH, "rb") as f:
+        if f.read(40).startswith(b"version https://git-lfs"):
+            startup_error(f"{CSV_PATH}\nis only a Git LFS pointer. Run 'git lfs pull' first.")
+            return
+    if REPORT_ONLY and not os.path.exists(REPORT_PATH):
+        startup_error(f"Report not found:\n{REPORT_PATH}\n\nMake it first: python check_labels.py --ctc")
+        return
+    if REPORT_ONLY:
+        with open(REPORT_PATH, "rb") as f:
+            if f.read(40).startswith(b"version https://git-lfs"):
+                startup_error(f"{REPORT_PATH}\nis only a Git LFS pointer. Run 'git lfs pull' first.")
+                return
     root = tk.Tk()
     App(root)
     root.mainloop()
