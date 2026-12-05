@@ -114,8 +114,7 @@ ZOOM_MAX = 10.0
 # Rotate settings
 ROTATE_FINE_STEP = 1.0             # degrees for Ctrl+Shift+Left / Right (straighten a slanted line)
 
-# Delete settings
-RENUMBER_ON_DELETE = True          # after a delete, 0043.png -> 0042.png, 0044.png -> 0043.png, ... (numbered names only)
+# Delete settings (file names are never renumbered here, see delete_current / renumber_files.py)
 TRASH_DIR_NAME = "_deleted"        # deleted images are moved here (inside the images folder), never removed
 
 # Starfield settings
@@ -595,7 +594,7 @@ class App:
             "PgUp/PgDn - ±10    Ctrl+F - search    Ctrl+S - save\n"
             "Ctrl+Wheel - zoom    Ctrl+0 - reset zoom    Wheel / RMB drag - pan\n"
             f"Ctrl+L / Ctrl+Shift+L - rotate 90° left / right    Ctrl+Shift+←/→ - rotate {ROTATE_FINE_STEP:g}°\n"
-            "🗑 Delete - line + image (to _deleted/, later files renumbered)    Ctrl+Shift+Z - undo delete\n"
+            "🗑 Delete - line + image (to _deleted/)    Ctrl+Shift+Z - undo delete\n"
             "Media slots: click - next, right click - random\n"
             "F3 / Shift+F3 - next / prev problem    F4 - problem list",
             ("Segoe UI", 9), MUTED, 7, width=40)
@@ -1196,57 +1195,19 @@ class App:
         self.show_image()
         self.set_status("Original restored", OK_COLOR)
 
-    # ------------------------------------------------------------ delete + renumber
-    @staticmethod
-    def numbered(fn):
-        """'0042.png' -> (42, 4, '.png'); None for names that are not just a number (real_0042.png, batch_0001.png)."""
-        stem, ext = os.path.splitext(fn)
-        return (int(stem), len(stem), ext) if stem.isdigit() else None
-
-    def renumber_after(self, number, shift):
-        """Adds `shift` (-1 or +1) to the number of every numbered file whose number is > `number`:
-        the image, its _originals copy, the row in labels.csv and the problem report entries.
-        Renames go in a safe order (ascending for -1, descending for +1), so no file is overwritten."""
-        names = set()
-        for folder in (FOLDER, ORIG_DIR):
-            if os.path.isdir(folder):
-                names.update(f for f in os.listdir(folder) if os.path.isfile(os.path.join(folder, f)))
-        names.update(r[0] for r in self.rows)
-        moves = {}
-        for fn in names:
-            n = self.numbered(fn)
-            if n and n[0] > number:
-                moves[fn] = f"{n[0] + shift:0{n[1]}d}{n[2]}"
-        order = sorted(moves, key=lambda f: self.numbered(f)[0], reverse=shift > 0)
-        for folder in (FOLDER, ORIG_DIR):
-            for fn in order:
-                src = os.path.join(folder, fn)
-                if os.path.isfile(src):
-                    dst = os.path.join(folder, moves[fn])
-                    if os.path.exists(dst):
-                        raise RuntimeError(f"cannot rename {fn} -> {moves[fn]}: the target already exists")
-                    os.rename(src, dst)
-        for r in self.rows:
-            r[0] = moves.get(r[0], r[0])
-        rep = getattr(self, "report", None)
-        if rep is not None:
-            rep.items = [(k, moves.get(fn, fn), d) for k, fn, d in rep.items]
-            rep._widths = {}
-        return len(moves)
-
+    # ------------------------------------------------------------ delete
     def delete_current(self):
-        """Moves the image to _deleted/ (nothing is lost), removes its row from labels.csv and, with
-        RENUMBER_ON_DELETE, shifts every later numbered file down by one so the numbering has no hole.
-        "Undo delete" (Ctrl+Shift+Z) brings the last deleted line back and shifts the numbers back."""
+        """Moves the image to _deleted/ (nothing is lost) and removes its row from labels.csv.
+        Other files are NOT renamed: renaming every later file breaks the work of anyone else who edits
+        labels.csv at the same time (their rows end up on the wrong images after pull). The counter at the
+        top ("line 41 / 5676") has no holes anyway. To close the holes in the file names, run
+        renumber_files.py once, when everybody has pushed. "Undo delete" (Ctrl+Shift+Z) brings the line back."""
         if not self.rows:
             self.set_status("Nothing to delete", ERR_COLOR)
             return
         self.commit_text()
         fn = self.rows[self.idx][0]
-        num = self.numbered(fn)
-        renumber = RENUMBER_ON_DELETE and num is not None
-        note = "\n\nAll later files will be renumbered (one number down)." if renumber else ""
-        if not messagebox.askyesno("Delete", f"Delete this line and its image?\n\n{fn}{note}\n\n"
+        if not messagebox.askyesno("Delete", f"Delete this line and its image?\n\n{fn}\n\n"
                                               "(the image goes to _deleted/, Ctrl+Shift+Z undoes)"):
             return
         trash = os.path.join(FOLDER, TRASH_DIR_NAME)
@@ -1274,24 +1235,15 @@ class App:
         del self.rows[self.idx]
         del self.original[self.idx]
         del self.extra[self.idx]
-        moved = 0
-        if renumber:
-            try:
-                moved = self.renumber_after(num[0], -1)
-            except Exception as ex:
-                messagebox.showerror("Delete", f"Renumbering stopped:\n{ex}\n\nlabels.csv is saved as it is now; "
-                                               "run check_labels.py to see what is left.")
-                renumber = False
         self.undo_stack.append({"at": at, "row": row, "original": orig, "extra": extra, "fn": fn,
-                                "trashed": trashed, "trashed_orig": trashed_orig,
-                                "renumbered": renumber, "number": num[0] if num else None})
+                                "trashed": trashed, "trashed_orig": trashed_orig})
         self._cache = None
         self.sel = None
         self.dirty = True
         self.save(commit=False)
         self.idx = min(self.idx, len(self.rows) - 1) if self.rows else 0
         self.load_current()
-        msg = f"Deleted: {fn}" + (f", renumbered {moved} files" if moved else "")
+        msg = f"Deleted: {fn}"
         self.set_status(msg + (". Ctrl+Shift+Z - undo" if self.rows else ". The list is empty."), OK_COLOR)
 
     def undo_delete(self, _event=None):
@@ -1301,8 +1253,6 @@ class App:
         self.commit_text()
         u = self.undo_stack.pop()
         try:
-            if u["renumbered"]:
-                self.renumber_after(u["number"] - 1, +1)      # frees the old number again
             if u["trashed"] and os.path.isfile(u["trashed"]):
                 shutil.move(u["trashed"], os.path.join(FOLDER, u["fn"]))
             if u["trashed_orig"] and os.path.isfile(u["trashed_orig"]):
