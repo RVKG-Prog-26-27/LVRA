@@ -52,6 +52,8 @@ def show(title, items, limit=15):
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")   # a Windows console may not know every character
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=os.path.join("data", "real_dataset"))
     ap.add_argument("--ctc", action="store_true", help="also check that the text fits into T steps of the CTC")
@@ -183,12 +185,11 @@ def main():
         print(f"  {k}: {n}{'   <-- blocking' if k in blocking else ''}")
     show("Missing images", missing)
     show("Orphan images (no row in labels.csv)", orphans)
-    if problems:
-        with open(args.report, "w", encoding="utf-8", newline="") as f:
-            w = csv.writer(f)
-            w.writerow(["problem", "filename", "detail"])
-            w.writerows(problems)
-        print(f"\nAll problems: {args.report}")
+    with open(args.report, "w", encoding="utf-8", newline="") as f:   # always: an old report must not stay behind
+        w = csv.writer(f)
+        w.writerow(["problem", "filename", "detail"])
+        w.writerows(problems)
+    print(f"\nAll problems ({len(problems)}): {args.report}")
     sys.exit(1 if blocking else 0)
 
 

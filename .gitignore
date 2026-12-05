@@ -35,7 +35,5 @@ latvian_htr/samples/
 latvian_htr/data/synth_*/
 latvian_htr/data/**/packed/
 # Labelling tool (verify_labels): per-user state, backups and original images before cropping
-latvian_htr/data/real_dataset/images/.verify_progress
-latvian_htr/data/real_dataset/images/.verify_settings.json
-latvian_htr/data/real_dataset/images/_originals/
 *.csv.bak
+labels_check_report.csv

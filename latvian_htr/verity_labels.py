@@ -15,6 +15,8 @@ from tkinter import messagebox
 from PIL import Image, ImageOps, ImageTk, ImageDraw, ImageFilter
 from pathlib import Path
 
+from report_nav import ReportNavigator   # problem list from check_labels.py (F3 / F4)
+
 BASE = Path(__file__).resolve().parent
 FOLDER = BASE / "data" / "real_dataset" / "images"
 FOLDER_CSV = BASE / "data" / "real_dataset"
@@ -527,9 +529,14 @@ class App:
             "PgUp/PgDn - ±10    Ctrl+F - search    Ctrl+S - save\n"
             "Ctrl+Wheel - zoom    Ctrl+0 - reset zoom    Wheel / RMB drag - pan\n"
             "🗑 Delete (right button) - deletes line AND file\n"
-            "Media slots: click - next, right click - random",
+            "Media slots: click - next, right click - random\n"
+            "F3 / Shift+F3 - next / prev problem    F4 - problem list",
             ("Segoe UI", 9), MUTED, 6, width=40)
         self.hints.pack(fill="both", expand=True, pady=(4, 0))
+        report_row = tk.Frame(notes, bg=PANEL)
+        report_row.pack(fill="x", pady=(6, 0))
+        make_button(report_row, "Problems (F4)", lambda: self.report.open_panel()).pack(side="left", padx=(0, 6))
+        make_button(report_row, "Next problem (F3)", lambda: self.report.next_problem(1)).pack(side="left")
         make_button(notes, "💜 Commit & Push to Git", self.commit_to_git).pack(fill="x", pady=(6, 0))
 
         self.big_slot = MediaSlot(bottom, self.scan_prikol, self.save_settings, mode=BIG_MODE)
@@ -578,9 +585,13 @@ class App:
             w.bind("<Control-equal>", lambda e: self.zoom_center(ZOOM_STEP))
             w.bind("<Control-plus>", lambda e: self.zoom_center(ZOOM_STEP))
             w.bind("<Control-minus>", lambda e: self.zoom_center(1 / ZOOM_STEP))
+            w.bind("<F3>", lambda e: self.report.next_problem(1))
+            w.bind("<Shift-F3>", lambda e: self.report.next_problem(-1))
+            w.bind("<F4>", lambda e: self.report.open_panel())
         self.text.bind("<Control-z>", self.undo_line)
         root.protocol("WM_DELETE_WINDOW", self.on_close)
 
+        self.report = ReportNavigator(self, globals())
         self.init_stars()
         self.animate_stars()
         self.load_current()
@@ -820,6 +831,7 @@ class App:
         self.reset_view()
         self.show_image()
         self.save_progress()
+        self.report.on_load()
 
     def get_image(self):
         if not self.rows:
