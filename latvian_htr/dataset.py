@@ -59,8 +59,8 @@ BW_EDGE_BLUR = 0.6    # radius of the slight blur of the binary edges
 # Local relative threshold (used by binarize_ink):
 BW_PEAK_WIN = 41      # window (px, along the width) in which the local peak darkness of the strokes is found
 BW_MIN_PEAK = 0.20    # the peak is never taken below this: otherwise faint grid / noise would become "ink"
-BW_ABS_MIN = 0.07     # a pixel less than 15% darker than the paper is never ink (grid lines, noise, paper texture)
-BW_REL_LOW = 0.27     # below 35% of the local peak: paper
+BW_ABS_MIN = 0.05     # a pixel less than 15% darker than the paper is never ink (grid lines, noise, paper texture)
+BW_REL_LOW = 0.25     # below 35% of the local peak: paper
 BW_REL_HIGH = 0.60    # above 60% of the local peak: ink; in between: a smooth transition
 # If strokes break up: lower BW_ABS_MIN and BW_REL_LOW. If strokes get too fat: raise BW_REL_LOW / BW_REL_HIGH.
 
