@@ -111,6 +111,13 @@ RESAMPLE_FAST = getattr(Image, "Resampling", Image).BILINEAR
 ZOOM_STEP = 1.2
 ZOOM_MAX = 10.0
 
+# Rotate settings
+ROTATE_FINE_STEP = 1.0             # degrees for Ctrl+Shift+Left / Right (straighten a slanted line)
+
+# Delete settings
+RENUMBER_ON_DELETE = True          # after a delete, 0043.png -> 0042.png, 0044.png -> 0043.png, ... (numbered names only)
+TRASH_DIR_NAME = "_deleted"        # deleted images are moved here (inside the images folder), never removed
+
 # Starfield settings
 STAR_COUNT = 260
 STAR_TWINKLE_SHADES = 8
@@ -497,6 +504,7 @@ class App:
         self.dirty = False
         self.photo = None
         self.idx = self.load_progress()
+        self.undo_stack = []               # deleted lines of this session, for Ctrl+Shift+Z
 
         # Starfield animation state
         self.stars = []
@@ -569,9 +577,12 @@ class App:
         btns = tk.Frame(top, bg=PANEL)
         btns.pack(fill="x", pady=(8, 0))
         make_button(btns, "Crop (Ctrl+R)", self.apply_crop).pack(side="left", padx=(0, 6))
+        make_button(btns, "⟲ 90° (Ctrl+L)", lambda: self.rotate(90)).pack(side="left", padx=(0, 6))
+        make_button(btns, "⟳ 90° (Ctrl+Shift+L)", lambda: self.rotate(-90)).pack(side="left", padx=(0, 6))
         make_button(btns, "Original (Ctrl+B)", self.restore_original).pack(side="left", padx=(0, 6))
         make_button(btns, "Deselect (Esc)", self.clear_selection).pack(side="left")
         make_button(btns, "🗑 Delete", self.delete_current).pack(side="right")
+        make_button(btns, "↶ Undo delete", self.undo_delete).pack(side="right", padx=(0, 6))
 
         bottom = tk.Frame(vpane, bg=PANEL)
         notes = tk.Frame(bottom, bg=PANEL)
@@ -583,10 +594,11 @@ class App:
             "Enter - continue  Spec - ¤  Alt+←/→ - back/forward\n"
             "PgUp/PgDn - ±10    Ctrl+F - search    Ctrl+S - save\n"
             "Ctrl+Wheel - zoom    Ctrl+0 - reset zoom    Wheel / RMB drag - pan\n"
-            "🗑 Delete (right button) - deletes line AND file\n"
+            f"Ctrl+L / Ctrl+Shift+L - rotate 90° left / right    Ctrl+Shift+←/→ - rotate {ROTATE_FINE_STEP:g}°\n"
+            "🗑 Delete - line + image (to _deleted/, later files renumbered)    Ctrl+Shift+Z - undo delete\n"
             "Media slots: click - next, right click - random\n"
             "F3 / Shift+F3 - next / prev problem    F4 - problem list",
-            ("Segoe UI", 9), MUTED, 6, width=40)
+            ("Segoe UI", 9), MUTED, 7, width=40)
         self.hints.pack(fill="both", expand=True, pady=(4, 0))
         report_row = tk.Frame(notes, bg=PANEL)
         report_row.pack(fill="x", pady=(6, 0))
@@ -634,6 +646,11 @@ class App:
             w.bind("<Control-f>", self.goto)
             w.bind("<Control-s>", self.on_save_key)
             w.bind("<Control-r>", self.on_crop_key)
+            w.bind("<Control-Z>", self.undo_delete)                   # Ctrl+Shift+Z
+            w.bind("<Control-l>", lambda e: self.rotate(90))
+            w.bind("<Control-L>", lambda e: self.rotate(-90))          # Ctrl+Shift+L
+            w.bind("<Control-Shift-Left>", lambda e: self.rotate(ROTATE_FINE_STEP))
+            w.bind("<Control-Shift-Right>", lambda e: self.rotate(-ROTATE_FINE_STEP))
             w.bind("<Control-b>", self.on_restore_key)
             w.bind("<Escape>", self.on_escape)
             w.bind("<Control-Key-0>", self.on_zoom_reset_key)
@@ -836,8 +853,10 @@ class App:
             self.rows[self.idx][1] = new
             self.dirty = True
 
-    def save(self):
-        self.commit_text()
+    def save(self, commit=True):
+        """commit=False: the text box still shows a line that is gone (delete / undo), do not copy it."""
+        if commit:
+            self.commit_text()
         if not self.dirty:
             self.set_status("No changes")
             return
@@ -1111,6 +1130,56 @@ class App:
         self.name.config(text=self.rows[self.idx][0] + "   [cropped]")
         self.show_image()
 
+    @staticmethod
+    def edge_color(im):
+        """Most common colour on the border of the image: fills the corners that a small rotation opens up."""
+        rgb = im.convert("RGB")
+        w, h = rgb.size
+        px = [rgb.getpixel((x, y)) for x in range(0, w, max(1, w // 200)) for y in (0, h - 1)]
+        px += [rgb.getpixel((x, y)) for y in range(0, h, max(1, h // 50)) for x in (0, w - 1)]
+        return max(set(px), key=px.count)
+
+    def rotate(self, degrees):
+        """Rotates the image FILE counter-clockwise by `degrees` (negative = clockwise), like Crop:
+        the first change keeps a copy in _originals, "Original (Ctrl+B)" brings it back."""
+        if not self.rows:
+            return "break"
+        path = self.current_path()
+        if not os.path.exists(path):
+            self.set_status("No image to rotate", ERR_COLOR)
+            return "break"
+        fn = self.rows[self.idx][0]
+        os.makedirs(ORIG_DIR, exist_ok=True)
+        backup = os.path.join(ORIG_DIR, fn)
+        if not os.path.exists(backup):
+            shutil.copy2(path, backup)
+        with Image.open(path) as src:
+            src.load()
+            fmt = src.format
+            info = {k: v for k, v in src.info.items() if k in ("dpi",)}
+            turns = {90: Image.Transpose.ROTATE_90, -90: Image.Transpose.ROTATE_270,
+                     180: Image.Transpose.ROTATE_180, -180: Image.Transpose.ROTATE_180} \
+                if hasattr(Image, "Transpose") else \
+                {90: Image.ROTATE_90, -90: Image.ROTATE_270, 180: Image.ROTATE_180, -180: Image.ROTATE_180}
+            if degrees in turns:                       # exact quarter turns: lossless, no new pixels
+                out = src.transpose(turns[degrees])
+            else:
+                im = src.convert("RGB") if src.mode not in ("RGB", "L") else src
+                fill = self.edge_color(im)
+                if im.mode == "L":
+                    fill = fill[0]
+                out = im.rotate(degrees, resample=getattr(Image, "Resampling", Image).BICUBIC,
+                                expand=True, fillcolor=fill)
+        out.save(path, format=fmt, **info)
+        self._cache = None
+        self.sel = None
+        self.reset_view()
+        self.name.config(text=fn + "   [cutted]")
+        self.show_image()
+        way = "left" if degrees > 0 else "right"
+        self.set_status(f"Rotated {abs(degrees):g}° {way} (original in _originals, Ctrl+B restores)", OK_COLOR)
+        return "break"
+
     def restore_original(self):
         if not self.rows:
             return
@@ -1127,40 +1196,132 @@ class App:
         self.show_image()
         self.set_status("Original restored", OK_COLOR)
 
+    # ------------------------------------------------------------ delete + renumber
+    @staticmethod
+    def numbered(fn):
+        """'0042.png' -> (42, 4, '.png'); None for names that are not just a number (real_0042.png, batch_0001.png)."""
+        stem, ext = os.path.splitext(fn)
+        return (int(stem), len(stem), ext) if stem.isdigit() else None
+
+    def renumber_after(self, number, shift):
+        """Adds `shift` (-1 or +1) to the number of every numbered file whose number is > `number`:
+        the image, its _originals copy, the row in labels.csv and the problem report entries.
+        Renames go in a safe order (ascending for -1, descending for +1), so no file is overwritten."""
+        names = set()
+        for folder in (FOLDER, ORIG_DIR):
+            if os.path.isdir(folder):
+                names.update(f for f in os.listdir(folder) if os.path.isfile(os.path.join(folder, f)))
+        names.update(r[0] for r in self.rows)
+        moves = {}
+        for fn in names:
+            n = self.numbered(fn)
+            if n and n[0] > number:
+                moves[fn] = f"{n[0] + shift:0{n[1]}d}{n[2]}"
+        order = sorted(moves, key=lambda f: self.numbered(f)[0], reverse=shift > 0)
+        for folder in (FOLDER, ORIG_DIR):
+            for fn in order:
+                src = os.path.join(folder, fn)
+                if os.path.isfile(src):
+                    dst = os.path.join(folder, moves[fn])
+                    if os.path.exists(dst):
+                        raise RuntimeError(f"cannot rename {fn} -> {moves[fn]}: the target already exists")
+                    os.rename(src, dst)
+        for r in self.rows:
+            r[0] = moves.get(r[0], r[0])
+        rep = getattr(self, "report", None)
+        if rep is not None:
+            rep.items = [(k, moves.get(fn, fn), d) for k, fn, d in rep.items]
+            rep._widths = {}
+        return len(moves)
+
     def delete_current(self):
+        """Moves the image to _deleted/ (nothing is lost), removes its row from labels.csv and, with
+        RENUMBER_ON_DELETE, shifts every later numbered file down by one so the numbering has no hole.
+        "Undo delete" (Ctrl+Shift+Z) brings the last deleted line back and shifts the numbers back."""
         if not self.rows:
             self.set_status("Nothing to delete", ERR_COLOR)
             return
+        self.commit_text()
         fn = self.rows[self.idx][0]
-        if not messagebox.askyesno("Delete", f"Delete the entry and the file?\n\n{fn}"):
+        num = self.numbered(fn)
+        renumber = RENUMBER_ON_DELETE and num is not None
+        note = "\n\nAll later files will be renumbered (one number down)." if renumber else ""
+        if not messagebox.askyesno("Delete", f"Delete this line and its image?\n\n{fn}{note}\n\n"
+                                              "(the image goes to _deleted/, Ctrl+Shift+Z undoes)"):
             return
+        trash = os.path.join(FOLDER, TRASH_DIR_NAME)
+        os.makedirs(trash, exist_ok=True)
+        stamp = time.strftime("%Y%m%d-%H%M%S")
         path = self.current_path()
+        trashed, trashed_orig = None, None
         try:
-            if os.path.exists(path) and os.path.isfile(path):
-                os.remove(path)
+            if os.path.isfile(path):
+                trashed = os.path.join(trash, f"{stamp}_{fn}")
+                shutil.move(path, trashed)
+            backup = os.path.join(ORIG_DIR, fn)
+            if os.path.isfile(backup):
+                trashed_orig = os.path.join(trash, f"{stamp}_original_{fn}")
+                shutil.move(backup, trashed_orig)
         except Exception as ex:
-            messagebox.showerror("Delete", f"Could not delete the file:\n{ex}")
+            messagebox.showerror("Delete", f"Could not move the file to {TRASH_DIR_NAME}:\n{ex}")
             return
-        backup = os.path.join(ORIG_DIR, fn)
-        if os.path.exists(backup):
-            try:
-                os.remove(backup)
-            except Exception:
-                pass
+        row, orig, extra, at = self.rows[self.idx], self.original[self.idx], self.extra[self.idx], self.idx
+        try:
+            with open(os.path.join(trash, "deleted.csv"), "a", newline="", encoding="utf-8") as f:
+                csv.writer(f).writerow([stamp, fn, row[1], SOURCE_NAME])
+        except Exception:
+            pass
         del self.rows[self.idx]
         del self.original[self.idx]
         del self.extra[self.idx]
+        moved = 0
+        if renumber:
+            try:
+                moved = self.renumber_after(num[0], -1)
+            except Exception as ex:
+                messagebox.showerror("Delete", f"Renumbering stopped:\n{ex}\n\nlabels.csv is saved as it is now; "
+                                               "run check_labels.py to see what is left.")
+                renumber = False
+        self.undo_stack.append({"at": at, "row": row, "original": orig, "extra": extra, "fn": fn,
+                                "trashed": trashed, "trashed_orig": trashed_orig,
+                                "renumbered": renumber, "number": num[0] if num else None})
         self._cache = None
         self.sel = None
         self.dirty = True
-        self.save()
-        if self.rows:
-            self.idx = min(self.idx, len(self.rows) - 1)
-        else:
-            self.idx = 0
+        self.save(commit=False)
+        self.idx = min(self.idx, len(self.rows) - 1) if self.rows else 0
         self.load_current()
-        self.set_status(f"Deleted: {fn}" + ("" if self.rows else ". The list is empty."),
-                        OK_COLOR)
+        msg = f"Deleted: {fn}" + (f", renumbered {moved} files" if moved else "")
+        self.set_status(msg + (". Ctrl+Shift+Z - undo" if self.rows else ". The list is empty."), OK_COLOR)
+
+    def undo_delete(self, _event=None):
+        if not self.undo_stack:
+            self.set_status("Nothing to undo", ERR_COLOR)
+            return "break"
+        self.commit_text()
+        u = self.undo_stack.pop()
+        try:
+            if u["renumbered"]:
+                self.renumber_after(u["number"] - 1, +1)      # frees the old number again
+            if u["trashed"] and os.path.isfile(u["trashed"]):
+                shutil.move(u["trashed"], os.path.join(FOLDER, u["fn"]))
+            if u["trashed_orig"] and os.path.isfile(u["trashed_orig"]):
+                os.makedirs(ORIG_DIR, exist_ok=True)
+                shutil.move(u["trashed_orig"], os.path.join(ORIG_DIR, u["fn"]))
+        except Exception as ex:
+            messagebox.showerror("Undo delete", f"Could not undo:\n{ex}")
+            return "break"
+        at = min(u["at"], len(self.rows))
+        self.rows.insert(at, [u["fn"], u["row"][1]])
+        self.original.insert(at, u["original"])
+        self.extra.insert(at, u["extra"])
+        self.idx = at
+        self._cache = None
+        self.dirty = True
+        self.save(commit=False)
+        self.load_current()
+        self.set_status(f"Restored: {u['fn']}", OK_COLOR)
+        return "break"
 
     def git_push(self, repo_root):
         push = subprocess.run([GIT_EXE, "push"], cwd=str(repo_root),
@@ -1220,6 +1381,7 @@ class App:
                 csv_relative,
                 images_relative + "/",
                 f":(exclude,glob){images_relative}/_originals/**",
+                f":(exclude,glob){images_relative}/{TRASH_DIR_NAME}/**",
                 f":(exclude){images_relative}/.verify_progress",
                 f":(exclude){images_relative}/.verify_progress_report",
                 f":(exclude){images_relative}/.verify_settings.json",
