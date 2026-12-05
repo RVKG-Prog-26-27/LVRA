@@ -24,6 +24,7 @@ import zlib
 
 import numpy as np
 import torch
+from numpy.lib.stride_tricks import sliding_window_view
 from PIL import Image, ImageFilter, ImageOps
 from torch.utils.data import Dataset, IterableDataset, Sampler
 
@@ -42,22 +43,36 @@ REAL_SPLIT_BLOCK = 50             # consecutive file numbers are assigned to one
 
 # --- input preprocessing ---
 # "bw":   black-and-white. Colour, paper tint, shadows, grid / ruled lines and noise are removed: only "ink" (255)
-#         and "paper" (0) are left, with slightly soft edges. The network does not need to know the colour of the
+#         and "paper" (0) are left, with soft edges. The network does not need to know the colour of the
 #         pen or the paper, and this makes real photos look much more like each other and like the synthetic lines.
+#         The threshold is RELATIVE to the local peak darkness of the strokes, so thin faint pencil and thick
+#         blurry marker both end up with a similar stroke width (see binarize_ink).
 # "gray": the old way - grayscale + autocontrast + inversion; the background shades stay in the picture.
 # The mode is stored in every checkpoint (see train.py). The web server (web-app/server/htr_numpy.py) has its own
 # copy of this step and MUST do exactly the same, otherwise it feeds the network pictures it has never seen.
 PREPROCESS_MODE = "bw"
 
 BW_BG_SIZE = 5        # size of the max filter that finds the paper level (on a 4x smaller picture: ~20 px real)
-BW_MIN_T = 0.25       # the ink must be at least 25% darker than the paper around it (grid lines are fainter)
-BW_MAX_T = 0.70       # ... and the threshold never goes above 70%
 BW_BLANK_INK = 0.2    # if even the darkest 0.5% of pixels are less than 20% darker than the paper: no ink, blank line
 BW_EDGE_BLUR = 0.6    # radius of the slight blur of the binary edges
 
+# Local relative threshold (used by binarize_ink):
+BW_PEAK_WIN = 41      # window (px, along the width) in which the local peak darkness of the strokes is found
+BW_MIN_PEAK = 0.20    # the peak is never taken below this: otherwise faint grid / noise would become "ink"
+BW_ABS_MIN = 0.07     # a pixel less than 15% darker than the paper is never ink (grid lines, noise, paper texture)
+BW_REL_LOW = 0.27     # below 35% of the local peak: paper
+BW_REL_HIGH = 0.60    # above 60% of the local peak: ink; in between: a smooth transition
+# If strokes break up: lower BW_ABS_MIN and BW_REL_LOW. If strokes get too fat: raise BW_REL_LOW / BW_REL_HIGH.
+
+# Old absolute-threshold parameters. Not used by binarize_ink any more; kept only because train.py and
+# preview_preprocess.py import them (run_config.json / the preview header).
+BW_MIN_T = 0.25
+BW_MAX_T = 0.70
+
 
 def _otsu(values01: np.ndarray) -> float:
-    """Otsu's threshold (0..1): splits the values in two groups so that the groups differ as much as possible."""
+    """Otsu's threshold (0..1): splits the values in two groups so that the groups differ as much as possible.
+    (No longer used by binarize_ink; kept for experiments.)"""
     hist, _ = np.histogram((values01 * 255).astype(np.uint8), bins=256, range=(0, 255))
     hist = hist.astype(np.float64)
     total = hist.sum()
@@ -69,14 +84,24 @@ def _otsu(values01: np.ndarray) -> float:
     return float(np.argmax(between)) / 255.0
 
 
+def _max_x(a: np.ndarray, k: int) -> np.ndarray:
+    """Sliding maximum of window k along the width (axis 1) of a 2D array; the edges are repeated."""
+    p = np.pad(a, ((0, 0), (k // 2, k // 2)), mode="edge")
+    return sliding_window_view(p, k, axis=1).max(axis=-1)
+
+
 def binarize_ink(img: Image.Image) -> np.ndarray:
-    """Pillow image -> uint8 array [H, W]: ink = 255, paper = 0 (slightly soft edges).
+    """Pillow image -> uint8 array [H, W]: ink = 255, paper = 0 (soft edges).
 
     1) the paper level around every pixel is estimated: a max filter removes the dark strokes (they are thinner than
        the filter), a blur smooths the result - so shadows and uneven light are taken into account;
     2) "ink" = how much darker a pixel is than the paper around it (0 = paper, 1 = black);
-    3) the threshold is Otsu's, kept between BW_MIN_T and BW_MAX_T, so faint grid lines do not count as ink.
-    Uses only numpy and Pillow (the server has no OpenCV)."""
+    3) the LOCAL PEAK of the ink is found for every column (max over the height, then a sliding max along the width
+       and a smoothing). The threshold is a share of this peak: below BW_REL_LOW * peak = paper, above
+       BW_REL_HIGH * peak = ink, in between a smooth transition. So a thin faint stroke (peak 0.3) is kept whole
+       and a thick blurry stroke (peak 0.8) is not blown up by its grey halo. Pixels weaker than BW_ABS_MIN are never
+       ink, so faint grid lines and noise do not count.
+    Uses only numpy and Pillow (the server has no OpenCV; sliding_window_view needs numpy >= 1.20)."""
     gray = img.convert("L")
     w, h = gray.size
     small = gray.resize((max(1, w // 4), max(1, h // 4)), Image.BOX)           # 16x fewer pixels = fast
@@ -85,8 +110,18 @@ def binarize_ink(img: Image.Image) -> np.ndarray:
     ink = np.clip(1.0 - np.asarray(gray, dtype=np.float32) / np.maximum(paper, 1.0), 0.0, 1.0)
     if np.percentile(ink, 99.5) < BW_BLANK_INK:
         return np.zeros((h, w), dtype=np.uint8)
-    threshold = min(max(_otsu(ink), BW_MIN_T), BW_MAX_T)
-    mask = (ink > threshold).astype(np.uint8) * 255
+
+    # local peak darkness: max over the height, then a sliding max along the width, then smoothing
+    peak = _max_x(ink.max(axis=0, keepdims=True), BW_PEAK_WIN)[0]
+    ker = np.convolve(np.ones(11), np.ones(11))
+    ker = (ker / ker.sum()).astype(np.float32)
+    peak = np.convolve(np.pad(peak, len(ker) // 2, mode="edge"), ker, mode="valid")
+    peak = np.maximum(peak, BW_MIN_PEAK)[None, :]
+
+    rel = ink / peak
+    soft = np.clip((rel - BW_REL_LOW) / (BW_REL_HIGH - BW_REL_LOW), 0.0, 1.0)
+    soft[ink < BW_ABS_MIN] = 0.0
+    mask = (soft * 255).astype(np.uint8)
     return np.array(Image.fromarray(mask).filter(ImageFilter.GaussianBlur(BW_EDGE_BLUR)))   # a writable copy
 
 
@@ -198,13 +233,18 @@ class LineFolderDataset(Dataset):
 
     def __len__(self):
         return len(self.samples)
-
+    
     def load(self, idx) -> tuple[Image.Image, str]:
-        """The image, already scaled to the height TARGET_HEIGHT (and augmented, if augment=True), and its text."""
         filename, text = self.samples[idx]
         img = open_line_image(os.path.join(self.img_dir, filename))
         if self.augment:
-            img = augment_line(img, self.augment_strength)
+            base = img
+            for _ in range(3):
+                img = augment_line(base, self.augment_strength)
+                if (binarize_ink(img) > 127).mean() >= 0.01:   # достаточно чернил
+                    break
+            else:
+                img = base                                      # не вышло: оставляем без аугментации
         return img, text
 
     def widths(self) -> list[int]:
@@ -222,6 +262,7 @@ class LineFolderDataset(Dataset):
     def __getitem__(self, idx):
         img, text = self.load(idx)
         return (image_to_uint8(img) if self.as_uint8 else image_to_tensor(img)), text
+
 
 _UPLOAD_RE = re.compile(r"^(.+)_(\d+)$")   # <prefix>_<number>: lines saved by the web server
 
@@ -248,6 +289,7 @@ def is_real_val(filename: str, fraction: float) -> bool:
     if fraction <= 0:
         return False
     return zlib.crc32(f"real-split:{real_split_key(filename)}".encode("utf-8")) % 10000 < fraction * 10000
+
 
 def split_real(dataset: LineFolderDataset, fraction: float) -> tuple[list[int], list[int]]:
     """Indices of (train, validation) lines of a real data set. fraction=0 -> everything is for training."""
