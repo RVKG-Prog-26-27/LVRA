@@ -13,6 +13,8 @@ export type AppErrorCode =
   | 'NO_TEXT_FOUND'
   | 'POOR_QUALITY'
   | 'INVALID_IMAGE'
+  // Free photos used up (3 without an account, 5 per day with one)
+  | 'LIMIT_REACHED'
   // Transport and availability
   | 'SERVICE_UNAVAILABLE'
   | 'TIMEOUT'

@@ -56,7 +56,7 @@ export function TermsDialog({ open, required, currentConsent, onChoose, onClose,
       <h2 id="terms-title" tabIndex={-1} autoFocus>
         {lv.termsLink}
       </h2>
-      <p className="effective">Spēkā no 2026. gada 8. novembra</p>
+      <p className="effective">Spēkā no 2026. gada 7. decembra</p>
 
       <h3>1. Kas nodrošina lietotni</h3>
       <p>
@@ -73,22 +73,30 @@ export function TermsDialog({ open, required, currentConsent, onChoose, onClose,
       <h3>3. Kas var lietot lietotni</h3>
       <p>Lietotni drīkst izmantot personas, kuras ir vismaz 13 gadus vecas.</p>
 
-      <h3>4. Kādus attēlus augšupielādēt</h3>
+      <h3>4. Konts un bezmaksas lietošana</h3>
+      <p>
+        Bez konta varat atpazīt 3 attēlus. Ja reģistrējaties, varat atpazīt 5 attēlus dienā. Skaits atjaunojas katru
+        dienu plkst. 00.00 pēc Latvijas laika. Reģistrējoties jānorāda tikai lietotājvārds un parole. Lietotājvārdā
+        neizmantojiet savu vārdu, uzvārdu vai citus datus, pēc kuriem jūs var atpazīt. Paroli neizpaudiet citiem.
+      </p>
+
+      <h3>5. Kādus attēlus augšupielādēt</h3>
       <p>
         Augšupielādējiet tikai tādus attēlus, kurus jums ir tiesības izmantot. Neaugšupielādējiet attēlus, kuros ir
         sensitīvi dati par jums vai citiem cilvēkiem, piemēram, informācija par veselību, personas kodi vai dokumentu
         numuri.
       </p>
 
-      <h3>5. Piekrišana AI modeļa apmācībai</h3>
+      <h3>6. Piekrišana AI modeļa apmācībai</h3>
       <p>
-        Šī sadaļa nav obligāta. Ja izvēlaties «{lv.termsAcceptMandatory}», rindu attēli tiek dzēsti uzreiz pēc teksta
-        atpazīšanas.
+        Šī sadaļa nav obligāta. Ja izvēlaties «{lv.termsAcceptMandatory}», attēls un no tā izgrieztās teksta rindas
+        tiek dzēsti uzreiz pēc teksta atpazīšanas.
       </p>
       <p>
-        Ja izvēlaties «{lv.termsAcceptAll}», jūsu attēlā atrastās teksta rindas (PNG attēli) un atpazītais teksts
-        tiek saglabāti un izmantoti LVRA rokraksta atpazīšanas modeļa uzlabošanai. Komandas Slepie dalībnieki tos
-        apskata, lai atrastu un izlabotu AI kļūdas.
+        Ja izvēlaties «{lv.termsAcceptAll}», serveris saglabā no jūsu attēla izgrieztās teksta rindas (PNG attēlus)
+        un atpazīto tekstu, un tos izmanto LVRA rokraksta atpazīšanas modeļa uzlabošanai. Pašu attēlu serveris
+        nesaglabā. Saglabātās rindas nav saistītas ar jūsu kontu. Komandas Slepie dalībnieki tās apskata, lai atrastu
+        un izlabotu AI kļūdas.
       </p>
       <p>
         Izvēli varat mainīt jebkurā laikā, lapas apakšā atverot "{lv.termsLink}". Jaunā izvēle attiecas uz attēliem,
@@ -96,13 +104,13 @@ export function TermsDialog({ open, required, currentConsent, onChoose, onClose,
         jūsu vārdu, ne ar citiem datiem, pēc kuriem jūs varētu identificēt.
       </p>
 
-      <h3>6. Izmaiņas noteikumos</h3>
+      <h3>7. Izmaiņas noteikumos</h3>
       <p>
         Mēs varam šos noteikumus mainīt. Ja tie mainās, lietotne tos parādīs vēlreiz, un jums būs jāpiekrīt jaunajai
         versijai.
       </p>
 
-      <h3>7. Saziņa</h3>
+      <h3>8. Saziņa</h3>
       <p>
         Jautājumus rakstiet uz <a href={`mailto:${email}`}>{email}</a>. Kā mēs apstrādājam datus, aprakstīts{' '}
         <button type="button" className="link" onClick={onOpenPrivacy}>
