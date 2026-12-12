@@ -23,10 +23,15 @@ Report (written by default to reports/<checkpoint>_<date_time>/, change with --r
     summary.json           the numbers (CER, WER, exact matches per set and decoding) + settings
     samples_<set>.csv      EVERY evaluated line: filename, correct text, model text(s), edits, CER, exact
     worst_<set>.txt        the worst lines, with correct / model text
-    worst_<set>.png        picture of the worst lines: original, what the network sees (after the black-and-white
-                           conversion), correct text and model text
-    worst_<set>/           copies of the worst real line images (rank_filename), handy for verity_labels / relabelling
+    bad_<set>.csv          ALL lines with at least one error, worst first: rank,filename,cer,edits,correct,model.
+                           Open it in the labelling tool to go through every bad line (see below)
+    worst_<set>_p01.png    pictures of the --worst lines (original, what the network sees after the black-and-white
+    worst_<set>_p02.png    conversion, correct text, model text), 30 lines per picture, so the files stay small
 <set> is "real_val" / "real_train" / "real_all" and "synthetic".
+
+Going through the bad lines in the labelling tool (original + black-and-white version shown one under the other,
+the model's guess in the status field, Enter = next bad line, edits / crop / delete work on the real data):
+    python verity_labels.py --worst reports/<run>/bad_real_all.csv
 """
 
 import argparse
@@ -34,7 +39,6 @@ import csv
 import json
 import os
 import random
-import shutil
 import time
 
 import numpy as np
@@ -135,6 +139,15 @@ def evaluate(model, n: int, get, device, rep: Report, slug: str, report_dir: str
             w.writerow([r["name"], r["ref"], r["greedy"]] + ([r["beam"]] if beam_width > 0 else [])
                        + [r["edits"], f"{r['cer']:.4f}", int(r["ref"] == r["hyp"])])
 
+    # all bad lines, worst first (opened by verity_labels.py --worst ...)
+    if ranked and any(r["name"] for r in ranked):
+        with open(os.path.join(report_dir, f"bad_{slug}.csv"), "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["rank", "filename", "cer", "edits", "correct", "model"])
+            for k, r in enumerate(ranked, 1):
+                w.writerow([k, r["name"], f"{r['cer']:.4f}", r["edits"], r["ref"], r["hyp"]])
+        rep.out(f"  all {len(ranked)} bad lines: {os.path.join(report_dir, f'bad_{slug}.csv')}")
+
     if not top:
         return
 
@@ -145,39 +158,30 @@ def evaluate(model, n: int, get, device, rep: Report, slug: str, report_dir: str
             f.write(f"#{k}  {r['name'] or '(synthetic)'}  CER={r['cer']:.3f}  edits={r['edits']}\n"
                     f"  correct: {r['ref']}\n  model  : {r['hyp']}\n\n")
 
-    # 3) copies of the worst real images
-    named = [r for r in top if r["name"]]
-    if named and getattr(get, "img_dir", None):
-        out_dir = os.path.join(report_dir, f"worst_{slug}")
-        os.makedirs(out_dir, exist_ok=True)
-        for k, r in enumerate(named, 1):
-            src = os.path.join(get.img_dir, r["name"])
-            if os.path.exists(src):
-                shutil.copy2(src, os.path.join(out_dir, f"{k:03d}_{r['name']}"))
-
-    # 4) a picture: for every line the original, what the network sees, and the texts
+    # 3) a picture per page: for every line the original, what the network sees, and the texts
     font = _font(16)
-    max_w, strip_h = 1400, 70
-    blocks = []
-    for k, r in enumerate(top, 1):
-        orig = r["img"].convert("L")
-        net = Image.fromarray(255 - image_to_uint8(r["img"])[0].numpy())
-        w_ = min(max(orig.width, 700), max_w)
-        block = Image.new("L", (w_, strip_h + 2 * orig.height + 8), 255)
-        d = ImageDraw.Draw(block)
-        d.text((4, 2), f"#{k} {r['name'] or '(synthetic)'}  CER={r['cer']:.2f}  edits={r['edits']}", font=font, fill=0)
-        d.text((4, 24), f"correct: {r['ref']}", font=font, fill=0)
-        d.text((4, 46), f"model  : {r['hyp']}", font=font, fill=0)
-        block.paste(orig.crop((0, 0, w_, orig.height)), (0, strip_h))
-        block.paste(net.crop((0, 0, w_, net.height)), (0, strip_h + orig.height + 4))
-        d.line([(0, block.height - 1), (w_, block.height - 1)], fill=120)
-        blocks.append(block)
-    canvas = Image.new("L", (max(b.width for b in blocks), sum(b.height for b in blocks)), 255)
-    y = 0
-    for b in blocks:
-        canvas.paste(b, (0, y))
-        y += b.height
-    canvas.save(os.path.join(report_dir, f"worst_{slug}.png"))
+    max_w, strip_h, per_page = 1400, 70, 30
+    for page, start in enumerate(range(0, len(top), per_page), 1):
+        blocks = []
+        for k, r in enumerate(top[start:start + per_page], start + 1):
+            orig = r["img"].convert("L")
+            net = Image.fromarray(255 - image_to_uint8(r["img"])[0].numpy())
+            w_ = min(max(orig.width, 700), max_w)
+            block = Image.new("L", (w_, strip_h + 2 * orig.height + 8), 255)
+            d = ImageDraw.Draw(block)
+            d.text((4, 2), f"#{k} {r['name'] or '(synthetic)'}  CER={r['cer']:.2f}  edits={r['edits']}", font=font, fill=0)
+            d.text((4, 24), f"correct: {r['ref']}", font=font, fill=0)
+            d.text((4, 46), f"model  : {r['hyp']}", font=font, fill=0)
+            block.paste(orig.crop((0, 0, w_, orig.height)), (0, strip_h))
+            block.paste(net.crop((0, 0, w_, net.height)), (0, strip_h + orig.height + 4))
+            d.line([(0, block.height - 1), (w_, block.height - 1)], fill=120)
+            blocks.append(block)
+        canvas = Image.new("L", (max(b.width for b in blocks), sum(b.height for b in blocks)), 255)
+        y = 0
+        for b in blocks:
+            canvas.paste(b, (0, y))
+            y += b.height
+        canvas.save(os.path.join(report_dir, f"worst_{slug}_p{page:02d}.png"))
 
 
 if __name__ == "__main__":
@@ -224,7 +228,6 @@ if __name__ == "__main__":
                 k = chosen[i]
                 img, text = real.load(k)
                 return img, text, real.samples[k][0]
-            get_real.img_dir = real.img_dir
             evaluate(model, len(chosen), get_real, device, rep, f"real_{args.real_split}", report_dir,
                      show=args.show, beam_width=args.beam_width, worst=args.worst, worst_by=args.worst_by,
                      title=f"REAL ({args.real_split}, {len(chosen)} of {len(real)} lines)")

@@ -9,7 +9,6 @@ import time
 import subprocess
 import re
 import math
-import sys
 import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import messagebox
@@ -17,83 +16,16 @@ from tkinter import messagebox
 from PIL import Image, ImageOps, ImageTk, ImageDraw, ImageFilter
 from pathlib import Path
 
-from floating_media import FloatingDesk   # floating GIF windows
-from report_nav import ReportNavigator   # problem list from check_labels.py (F3 / F4)
-
 BASE = Path(__file__).resolve().parent
-
-# ---------------------------------------------------------------- what to open
-# Change DATA_SOURCE here, or pass it on the command line (the command line wins):
-#     python verity_labels.py                  # the default below
-#     python verity_labels.py --source test    # the test set made by make_test_set.py
-#     python verity_labels.py --source report  # real data, only the lines from labels_check_report.csv
-#     python verity_labels.py --source real    # the whole real data set
-#     python verity_labels.py --source test --data data/test_set_2   # any other folder with labels.csv
-#
-#   real    data/real_dataset (labels.csv + images/), every line
-#   test    data/test_set     (labels.csv with the extra 'source' column + images/), every line
-#   report  data/real_dataset, but Enter / Alt+arrows / PgUp/PgDn only visit the lines that still
-#           have a problem in labels_check_report.csv (from check_labels.py). Has its own progress.
-DATA_SOURCE = "real"
-
-SOURCES = {
-    "real":   {"data": BASE / "data" / "real_dataset", "report": BASE / "labels_check_report.csv",
-               "report_only": False, "title": "real data"},
-    "test":   {"data": BASE / "data" / "test_set", "report": BASE / "labels_check_report_test.csv",
-               "report_only": False, "title": "TEST set"},
-    "report": {"data": BASE / "data" / "real_dataset", "report": BASE / "labels_check_report.csv",
-               "report_only": True, "title": "real data, report lines only"},
-}
-
-# Filled in by use_source() (called from main() before the window is made)
-SOURCE_NAME = DATA_SOURCE
-REPORT_ONLY = False
-FOLDER_CSV = SOURCES["real"]["data"]          # folder with labels.csv
-FOLDER = FOLDER_CSV / "images"                # folder with the line images
+FOLDER = BASE / "data" / "real_dataset" / "images"
+FOLDER_CSV = BASE / "data" / "real_dataset"
 CSV_PATH = FOLDER_CSV / "labels.csv"
-REPORT_PATH = SOURCES["real"]["report"]       # check_labels.py report used by F3 / F4
+
 PROGRESS_PATH = os.path.join(FOLDER, ".verify_progress")
+PROGRESS_WORST_PATH = os.path.join(FOLDER, ".verify_progress_worst")   # separate position in the "worst lines" mode
+SETTINGS_PATH = os.path.join(FOLDER, ".verify_settings.json")
 ORIG_DIR = os.path.join(FOLDER, "_originals")
-# the media slots / layout settings are the same for every source
-SETTINGS_PATH = os.path.join(SOURCES["real"]["data"] / "images", ".verify_settings.json")
-
-
-def use_source(name, data=None):
-    """Points all paths at one data source. data: optional folder that replaces the source's default."""
-    global SOURCE_NAME, REPORT_ONLY, FOLDER_CSV, FOLDER, CSV_PATH, REPORT_PATH, PROGRESS_PATH, ORIG_DIR
-    if name not in SOURCES:
-        raise ValueError(f"unknown data source {name!r}, choose one of: {', '.join(SOURCES)}")
-    src = SOURCES[name]
-    SOURCE_NAME = name
-    REPORT_ONLY = src["report_only"]
-    FOLDER_CSV = Path(data).resolve() if data else Path(src["data"])
-    images = FOLDER_CSV / "images"
-    FOLDER = images if images.is_dir() else FOLDER_CSV     # a folder without images/ keeps them next to labels.csv
-    CSV_PATH = FOLDER_CSV / "labels.csv"
-    REPORT_PATH = Path(src["report"])
-    PROGRESS_PATH = os.path.join(FOLDER, ".verify_progress_report" if REPORT_ONLY else ".verify_progress")
-    ORIG_DIR = os.path.join(FOLDER, "_originals")
-MEDIA_DIR_NAMES = ("prikol", "gifs for verity_labels")   # the folder was renamed once: both work
-
-
-def is_lfs_pointer(path):
-    """A Git LFS pointer (git lfs pull was not run) is a tiny text file, not a picture."""
-    try:
-        with open(path, "rb") as f:
-            return f.read(40).startswith(b"version https://git-lfs")
-    except OSError:
-        return False
-
-
-def find_media_dir():
-    existing = [BASE / n for n in MEDIA_DIR_NAMES if (BASE / n).is_dir()]
-    for d in existing:          # the first folder that really has media files
-            if any(p.is_file() and p.suffix.lower() in (".gif", ".png", ".jpg", ".jpeg", ".webp", ".mp4", ".webm", ".mov") for p in d.iterdir()):
-                return d
-    return existing[0] if existing else BASE / MEDIA_DIR_NAMES[0]
-
-
-PRIKOL_DIR = find_media_dir()   # GIFs for the slots are taken from this folder
+PRIKOL_DIR = BASE / "prikol"   # GIFs for the slots are taken from this folder
 
 # Cosmic Purple theme
 BG = "#130924"
@@ -132,18 +64,40 @@ RESAMPLE_FAST = getattr(Image, "Resampling", Image).BILINEAR
 ZOOM_STEP = 1.2
 ZOOM_MAX = 10.0
 
-# Rotate settings
-ROTATE_FINE_STEP = 1.0             # degrees for Ctrl+Shift+Left / Right (straighten a slanted line)
-
-# Delete settings (file names are never renumbered here, see delete_current / renumber_files.py)
-TRASH_DIR_NAME = "_deleted"        # deleted images are moved here (inside the images folder), never removed
-
 # Starfield settings
 STAR_COUNT = 260
 STAR_TWINKLE_SHADES = 8
 
 # Git commit settings
 REAL_DATA_VERSION_START = 8
+
+# "Original + what the network sees" view
+BIN_GAP = 8                        # gap (px) between the original and the black-and-white version
+BIN_GAP_COLOR = (90, 50, 160)
+
+
+def binarized_like_network(path, size):
+    """What the network sees for this image (dataset.open_line_image + dataset.binarize_ink), shown as dark ink on
+    white paper and stretched to `size` (the size of the original). Returns None if dataset.py cannot be imported
+    (it needs torch) or the conversion fails."""
+    try:
+        from dataset import binarize_ink, open_line_image
+        arr = binarize_ink(open_line_image(path))
+        return Image.fromarray(255 - arr).convert("RGB").resize(size, RESAMPLE_FAST)
+    except Exception:
+        return None
+
+
+def read_worst_list(path):
+    """bad_<set>.csv written by evaluate.py -> (list of filenames, worst first; {filename: row})."""
+    names, info = [], {}
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            fn = (row.get("filename") or "").strip()
+            if fn and fn not in info:
+                names.append(fn)
+                info[fn] = row
+    return names, info
 
 
 def _round_polygon_points(x0, y0, x1, y1, r, steps=24):
@@ -268,17 +222,9 @@ def read_rows(path):
     else:
         raise RuntimeError("Could not read labels.csv")
     header = rows[0]
-    n_extra = max(len(header) - 2, 0)          # e.g. the test set: filename,text,source
-    data, extra = [], []
-    for r in rows[1:]:
-        if not r:
-            continue
-        r = r + [""] * (2 + n_extra - len(r))
-        tail = r[len(r) - n_extra:] if n_extra else []
-        body = r[1:len(r) - n_extra] if n_extra else r[1:]
-        data.append([r[0], ",".join(body)])    # unquoted commas inside the text are joined back
-        extra.append(tail)
-    return header, data, extra
+    data = [[r[0], ",".join(r[1:]) if len(r) > 2 else (r[1] if len(r) > 1 else "")]
+            for r in rows[1:] if r]
+    return header, data
 
 
 def make_button(parent, text, command):
@@ -464,7 +410,7 @@ class MediaSlot:
         self.frame.after(self.POLL_MS, self.poll)
 
     def show_empty(self):
-        self.label.config(image="", text=f"no media in '{PRIKOL_DIR.name}'\n(run: git lfs pull)")
+        self.label.config(image="", text="put images / GIFs / videos\ninto 'prikol'")
 
     def on_resize(self, e):
         self.target = (max(e.width - 2, 8), max(e.height - 2, 8))
@@ -512,19 +458,40 @@ class MediaSlot:
 
 
 class App:
-    def __init__(self, root):
+    def __init__(self, root, worst_csv=None):
         self.root = root
-        root.title(f"🌌 Checking — {SOURCES[SOURCE_NAME]['title']} — {CSV_PATH} — Cosmic Purple Edition")
+        root.title("🌌 Checking — Cosmic Purple Edition")
         root.geometry("1500x720")
         root.minsize(950, 420)
         root.configure(bg=BG)
 
-        self.header, self.rows, self.extra = read_rows(CSV_PATH)
+        self.header, self.rows = read_rows(CSV_PATH)
         self.original = [r[1] for r in self.rows]
         self.dirty = False
         self.photo = None
+
+        # "Worst lines" mode: only the lines listed in the evaluate.py report (bad_<set>.csv), worst first.
+        self.queue = None            # list of file names in the order of the report, or None (normal mode)
+        self.worst_info = {}
+        self.progress_path = PROGRESS_PATH
+        if worst_csv:
+            names, self.worst_info = read_worst_list(worst_csv)
+            present = {r[0] for r in self.rows}
+            missing = [n for n in names if n not in present]
+            self.queue = [n for n in names if n in present]
+            self.progress_path = PROGRESS_WORST_PATH
+            if missing:
+                messagebox.showwarning("Worst lines", f"{len(missing)} file(s) from the report are not in labels.csv "
+                                                      f"and are skipped (first: {missing[0]}).")
+            if not self.queue:
+                messagebox.showerror("Worst lines", "None of the files from the report are in labels.csv.")
+                self.queue = None
+                self.worst_info = {}
+                self.progress_path = PROGRESS_PATH
+        self.show_bin = self.queue is not None     # original + black-and-white view; Ctrl+D toggles
+        self.bin_on = False                        # is the black-and-white part really in the current picture
+        self.base_size = (0, 0)                    # size of the original image
         self.idx = self.load_progress()
-        self.undo_stack = []               # deleted lines of this session, for Ctrl+Shift+Z
 
         # Starfield animation state
         self.stars = []
@@ -558,7 +525,7 @@ class App:
         left.config(padx=10, pady=10)
 
         header = tk.Frame(left, bg=PANEL)
-        header.pack(anchor="w", pady=(0, 6))
+        header.pack(fill="x", pady=(0, 6))
         
         labels = tk.Frame(header, bg=PANEL)
         labels.pack(side="left", anchor="n")
@@ -569,14 +536,18 @@ class App:
         tk.Frame(labels, bg=ACCENT, height=2).pack(fill="x", pady=(4, 0))
 
         os.makedirs(PRIKOL_DIR, exist_ok=True)
-        self.desk = FloatingDesk(self, left, globals())      # floating media windows (behind the text and buttons)
-        self.gif_slots = self.desk.slots
-        self.big_slot = None
-        # bottom block (hints, buttons) is packed first, so it keeps its place; the free space stays for the windows
-        bottom = tk.Frame(left, bg=PANEL)
-        bottom.pack(side="bottom", anchor="w")
+        gifs = tk.Frame(header, bg=PANEL, height=GIF_HEIGHT)
+        gifs.pack(side="left", fill="both", expand=True, padx=(10, 0))
+        gifs.grid_propagate(False)
+        gifs.rowconfigure(0, weight=1)
+        self.gif_slots = []
+        for col in range(GIF_SLOTS):
+            gifs.columnconfigure(col, weight=1, uniform="gif")
+            slot = MediaSlot(gifs, self.scan_prikol, self.save_settings, mode="stretch")
+            slot.frame.grid(row=0, column=col, sticky="nsew", padx=(0 if col == 0 else 6, 0))
+            self.gif_slots.append(slot)
 
-        vpane = tk.Frame(left, bg=PANEL)
+        vpane = tk.PanedWindow(left, orient="vertical", bg=PANEL, bd=0, sashwidth=6, sashrelief="flat")
         vpane.pack(fill="both", expand=True)
 
         top = tk.Frame(vpane, bg=PANEL)
@@ -593,43 +564,36 @@ class App:
         btns = tk.Frame(top, bg=PANEL)
         btns.pack(fill="x", pady=(8, 0))
         make_button(btns, "Crop (Ctrl+R)", self.apply_crop).pack(side="left", padx=(0, 6))
-        make_button(btns, "⟲ 90° (Ctrl+L)", lambda: self.rotate(90)).pack(side="left", padx=(0, 6))
-        make_button(btns, "⟳ 90° (Ctrl+Shift+L)", lambda: self.rotate(-90)).pack(side="left", padx=(0, 6))
         make_button(btns, "Original (Ctrl+B)", self.restore_original).pack(side="left", padx=(0, 6))
-        make_button(btns, "Deselect (Esc)", self.clear_selection).pack(side="left")
+        make_button(btns, "Deselect (Esc)", self.clear_selection).pack(side="left", padx=(0, 6))
+        make_button(btns, "B/W view (Ctrl+D)", self.toggle_bin).pack(side="left")
         make_button(btns, "🗑 Delete", self.delete_current).pack(side="right")
-        make_button(btns, "↶ Undo delete", self.undo_delete).pack(side="right", padx=(0, 6))
 
-        bottom.config(bg=PANEL)
+        bottom = tk.Frame(vpane, bg=PANEL)
         notes = tk.Frame(bottom, bg=PANEL)
         notes.pack(side="left", fill="both", expand=True, anchor="n", pady=(6, 0))
-        self.status = make_copyable(notes, "", ("Segoe UI", 10), MUTED, 2, width=40)
+        self.status = make_copyable(notes, "", ("Segoe UI", 10), MUTED, 3, width=40)
         self.status.pack(fill="x")
         self.hints = make_copyable(
             notes,
             "Enter - continue  Spec - ¤  Alt+←/→ - back/forward\n"
             "PgUp/PgDn - ±10    Ctrl+F - search    Ctrl+S - save\n"
+            "Ctrl+D - original + black-and-white (what the network sees)\n"
             "Ctrl+Wheel - zoom    Ctrl+0 - reset zoom    Wheel / RMB drag - pan\n"
-            f"Ctrl+L / Ctrl+Shift+L - rotate 90° left / right    Ctrl+Shift+←/→ - rotate {ROTATE_FINE_STEP:g}°\n"
-            "🗑 Delete - line + image (to _deleted/)    Ctrl+Shift+Z - undo delete\n"
-            "Media windows: drag title, X closes, corner resizes\n"
-            "F3 / Shift+F3 - next / prev problem    F4 - problem list",
+            "🗑 Delete (right button) - deletes line AND file\n"
+            "Media slots: click - next, right click - random\n"
+            "Worst lines: python verity_labels.py --worst reports/<run>/bad_real_all.csv",
             ("Segoe UI", 9), MUTED, 7, width=40)
         self.hints.pack(fill="both", expand=True, pady=(4, 0))
-        report_row = tk.Frame(notes, bg=PANEL)
-        report_row.pack(fill="x", pady=(6, 0))
-        make_button(report_row, "Problems (F4)", lambda: self.report.open_panel()).pack(side="left", padx=(0, 6))
-        make_button(report_row, "Next problem (F3)", lambda: self.report.next_problem(1)).pack(side="left")
-        make_button(notes, "＋ Media window", lambda: self.desk.open()).pack(fill="x", pady=(6, 0))
         make_button(notes, "💜 Commit & Push to Git", self.commit_to_git).pack(fill="x", pady=(6, 0))
 
-        pass
-        pass
+        self.big_slot = MediaSlot(bottom, self.scan_prikol, self.save_settings, mode=BIG_MODE)
+        self.big_slot.frame.pack(side="right", fill="both", expand=True, padx=(8, 0), pady=(6, 0))
 
-        top.pack(fill="both", expand=True)
-        pass
+        vpane.add(top, stretch="always", minsize=150)
+        vpane.add(bottom, stretch="never", minsize=120, height=BIG_HEIGHT)
         hpane.add(left_outer, stretch="never", minsize=450, width=LEFT_WIDTH)
-        pass   # the windows open by themselves (FloatingDesk)
+        self.load_settings()
 
         right_outer = RoundedFrame(hpane, radius=18, fill=CANVAS_BG, outline=PANEL_BORDER, bg=BG)
         hpane.add(right_outer, stretch="always", minsize=300)
@@ -663,28 +627,16 @@ class App:
             w.bind("<Control-f>", self.goto)
             w.bind("<Control-s>", self.on_save_key)
             w.bind("<Control-r>", self.on_crop_key)
-            w.bind("<Control-Z>", self.undo_delete)                   # Ctrl+Shift+Z
-            w.bind("<Control-l>", lambda e: self.rotate(90))
-            w.bind("<Control-L>", lambda e: self.rotate(-90))          # Ctrl+Shift+L
-            w.bind("<Control-Shift-Left>", lambda e: self.rotate(ROTATE_FINE_STEP))
-            w.bind("<Control-Shift-Right>", lambda e: self.rotate(-ROTATE_FINE_STEP))
             w.bind("<Control-b>", self.on_restore_key)
+            w.bind("<Control-d>", self.on_bin_key)
             w.bind("<Escape>", self.on_escape)
             w.bind("<Control-Key-0>", self.on_zoom_reset_key)
             w.bind("<Control-equal>", lambda e: self.zoom_center(ZOOM_STEP))
             w.bind("<Control-plus>", lambda e: self.zoom_center(ZOOM_STEP))
             w.bind("<Control-minus>", lambda e: self.zoom_center(1 / ZOOM_STEP))
-            w.bind("<F3>", lambda e: self.report.next_problem(1))
-            w.bind("<Shift-F3>", lambda e: self.report.next_problem(-1))
-            w.bind("<F4>", lambda e: self.report.open_panel())
         self.text.bind("<Control-z>", self.undo_line)
         root.protocol("WM_DELETE_WINDOW", self.on_close)
 
-        self.report = ReportNavigator(self, globals())
-        if REPORT_ONLY:
-            rows = self.report_rows()
-            if rows and self.idx not in rows:      # start at the first problem from the saved place on
-                self.idx = next((i for i in rows if i > self.idx), rows[0])
         self.init_stars()
         self.animate_stars()
         self.load_current()
@@ -812,7 +764,7 @@ class App:
     def scan_prikol(self):
         try:
             return sorted(p for p in Path(PRIKOL_DIR).iterdir()
-                          if p.is_file() and p.suffix.lower() in MEDIA_EXTS and not is_lfs_pointer(p))
+                          if p.is_file() and p.suffix.lower() in MEDIA_EXTS)
         except Exception:
             return []
 
@@ -847,17 +799,30 @@ class App:
             pass
         self.text.focus_set()
 
+    # ---------- worst-lines queue ----------
+
+    def queue_rows(self):
+        """Row indices of the lines of the report, worst first (None in the normal mode)."""
+        if self.queue is None:
+            return None
+        pos = {fn: i for i, (fn, _) in enumerate(self.rows)}
+        return [pos[n] for n in self.queue if n in pos]
+
     def load_progress(self):
         try:
-            with open(PROGRESS_PATH, encoding="utf-8") as f:
+            with open(self.progress_path, encoding="utf-8") as f:
                 i = int(f.read().strip())
-            return min(max(i, 0), len(self.rows) - 1)
+            i = min(max(i, 0), len(self.rows) - 1)
         except Exception:
-            return 0
+            i = 0
+        qr = self.queue_rows()
+        if qr is not None:
+            return i if i in qr else (qr[0] if qr else 0)
+        return i
 
     def save_progress(self):
         try:
-            with open(PROGRESS_PATH, "w", encoding="utf-8") as f:
+            with open(self.progress_path, "w", encoding="utf-8") as f:
                 f.write(str(self.idx))
         except Exception:
             pass
@@ -870,10 +835,8 @@ class App:
             self.rows[self.idx][1] = new
             self.dirty = True
 
-    def save(self, commit=True):
-        """commit=False: the text box still shows a line that is gone (delete / undo), do not copy it."""
-        if commit:
-            self.commit_text()
+    def save(self):
+        self.commit_text()
         if not self.dirty:
             self.set_status("No changes")
             return
@@ -884,7 +847,7 @@ class App:
         with open(tmp, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(self.header)
-            w.writerows(r + e for r, e in zip(self.rows, self.extra))
+            w.writerows(self.rows)
         os.replace(tmp, CSV_PATH)
         self.dirty = False
         changed = sum(1 for a, r in zip(self.original, self.rows) if a != r[1])
@@ -900,6 +863,14 @@ class App:
         self.view_ox = None
         self.view_oy = None
 
+    def show_worst_info(self, fn):
+        """In the worst-lines mode: what the model read, shown in the status field."""
+        row = self.worst_info.get(fn)
+        if row:
+            self.set_status(f"Model: {row.get('model', '')}\n"
+                            f"CER {row.get('cer', '?')}   edits {row.get('edits', '?')}   "
+                            f"rank {row.get('rank', '?')}")
+
     def load_current(self):
         if not self.rows:
             self.info.config(text="0 / 0")
@@ -913,14 +884,11 @@ class App:
             self.save_progress()
             return
         fn, txt = self.rows[self.idx]
-        info = f"{self.idx + 1} / {len(self.rows)}"
-        if REPORT_ONLY:
-            rows = self.report_rows()
-            pos = f"{rows.index(self.idx) + 1} / {len(rows)}" if self.idx in rows else f"fixed ({len(rows)} left)"
-            info = f"problem {pos}    line {info}"
-        elif SOURCE_NAME != "real":
-            info = f"[{SOURCE_NAME}]  {info}"
-        self.info.config(text=info)
+        qr = self.queue_rows()
+        if qr is not None and self.idx in qr:
+            self.info.config(text=f"worst {qr.index(self.idx) + 1} / {len(qr)}   (line {self.idx + 1} / {len(self.rows)})")
+        else:
+            self.info.config(text=f"{self.idx + 1} / {len(self.rows)}")
         cropped = os.path.exists(os.path.join(ORIG_DIR, fn))
         self.name.config(text=fn + ("   [cutted]" if cropped else ""))
         self.text.delete("1.0", "end")
@@ -933,20 +901,50 @@ class App:
         self.reset_view()
         self.show_image()
         self.save_progress()
-        self.report.on_load()
+        self.show_worst_info(fn)
 
     def get_image(self):
+        """The current picture. With the B/W view on: the original on top and, below it, what the network sees after
+        the black-and-white conversion (same size), so both can be compared at once."""
+        self.bin_on = False
         if not self.rows:
             return None
         path = self.current_path()
         if not os.path.exists(path):
             return None
         mtime = os.path.getmtime(path)
-        if self._cache and self._cache[0] == path and self._cache[1] == mtime:
-            return self._cache[2]
+        key = (path, mtime, self.show_bin)
+        if self._cache and self._cache[0] == key:
+            self.bin_on, self.base_size = self._cache[3], self._cache[4]
+            return self._cache[1]
         im = Image.open(path).convert("RGB")
-        self._cache = (path, mtime, im)
+        base_size = im.size
+        bin_on = False
+        if self.show_bin:
+            net = binarized_like_network(path, im.size)
+            if net is not None:
+                comp = Image.new("RGB", (im.width, im.height * 2 + BIN_GAP), BIN_GAP_COLOR)
+                comp.paste(im, (0, 0))
+                comp.paste(net, (0, im.height + BIN_GAP))
+                im, bin_on = comp, True
+        self.bin_on, self.base_size = bin_on, base_size
+        self._cache = (key, im, None, bin_on, base_size)
         return im
+
+    def toggle_bin(self):
+        self.show_bin = not self.show_bin
+        self._cache = None
+        self.sel = None
+        self.reset_view()
+        self.show_image()
+        if self.show_bin and not self.bin_on:
+            self.set_status("B/W view is not available (dataset.py could not be imported: is torch installed?)", ERR_COLOR)
+        else:
+            self.set_status("View: original + black-and-white" if self.show_bin else "View: original")
+
+    def on_bin_key(self, e):
+        self.toggle_bin()
+        return "break"
 
     def layout(self):
         cw = max(self.canvas.winfo_width(), 50)
@@ -1127,11 +1125,16 @@ class App:
         path = self.current_path()
         if not os.path.exists(path):
             return
-        W, H = self.img_size
+        # In the original + B/W view the area may be drawn on either half: both map to the original image.
+        W, H = self.base_size
+        sy0, sy1 = self.sel[1], self.sel[3]
+        if self.bin_on and sy0 >= H + BIN_GAP:
+            sy0 -= H + BIN_GAP
+            sy1 -= H + BIN_GAP
         x0 = max(0, int(round(self.sel[0])))
-        y0 = max(0, int(round(self.sel[1])))
+        y0 = max(0, int(round(sy0)))
         x1 = min(W, int(round(self.sel[2])))
-        y1 = min(H, int(round(self.sel[3])))
+        y1 = min(H, int(round(sy1)))
         if x1 - x0 < 5 or y1 - y0 < 5:
             self.set_status("Area too small", ERR_COLOR)
             return
@@ -1146,56 +1149,6 @@ class App:
         self.reset_view()
         self.name.config(text=self.rows[self.idx][0] + "   [cropped]")
         self.show_image()
-
-    @staticmethod
-    def edge_color(im):
-        """Most common colour on the border of the image: fills the corners that a small rotation opens up."""
-        rgb = im.convert("RGB")
-        w, h = rgb.size
-        px = [rgb.getpixel((x, y)) for x in range(0, w, max(1, w // 200)) for y in (0, h - 1)]
-        px += [rgb.getpixel((x, y)) for y in range(0, h, max(1, h // 50)) for x in (0, w - 1)]
-        return max(set(px), key=px.count)
-
-    def rotate(self, degrees):
-        """Rotates the image FILE counter-clockwise by `degrees` (negative = clockwise), like Crop:
-        the first change keeps a copy in _originals, "Original (Ctrl+B)" brings it back."""
-        if not self.rows:
-            return "break"
-        path = self.current_path()
-        if not os.path.exists(path):
-            self.set_status("No image to rotate", ERR_COLOR)
-            return "break"
-        fn = self.rows[self.idx][0]
-        os.makedirs(ORIG_DIR, exist_ok=True)
-        backup = os.path.join(ORIG_DIR, fn)
-        if not os.path.exists(backup):
-            shutil.copy2(path, backup)
-        with Image.open(path) as src:
-            src.load()
-            fmt = src.format
-            info = {k: v for k, v in src.info.items() if k in ("dpi",)}
-            turns = {90: Image.Transpose.ROTATE_90, -90: Image.Transpose.ROTATE_270,
-                     180: Image.Transpose.ROTATE_180, -180: Image.Transpose.ROTATE_180} \
-                if hasattr(Image, "Transpose") else \
-                {90: Image.ROTATE_90, -90: Image.ROTATE_270, 180: Image.ROTATE_180, -180: Image.ROTATE_180}
-            if degrees in turns:                       # exact quarter turns: lossless, no new pixels
-                out = src.transpose(turns[degrees])
-            else:
-                im = src.convert("RGB") if src.mode not in ("RGB", "L") else src
-                fill = self.edge_color(im)
-                if im.mode == "L":
-                    fill = fill[0]
-                out = im.rotate(degrees, resample=getattr(Image, "Resampling", Image).BICUBIC,
-                                expand=True, fillcolor=fill)
-        out.save(path, format=fmt, **info)
-        self._cache = None
-        self.sel = None
-        self.reset_view()
-        self.name.config(text=fn + "   [cutted]")
-        self.show_image()
-        way = "left" if degrees > 0 else "right"
-        self.set_status(f"Rotated {abs(degrees):g}° {way} (original in _originals, Ctrl+B restores)", OK_COLOR)
-        return "break"
 
     def restore_original(self):
         if not self.rows:
@@ -1213,83 +1166,51 @@ class App:
         self.show_image()
         self.set_status("Original restored", OK_COLOR)
 
-    # ------------------------------------------------------------ delete
     def delete_current(self):
-        """Moves the image to _deleted/ (nothing is lost) and removes its row from labels.csv.
-        Other files are NOT renamed: renaming every later file breaks the work of anyone else who edits
-        labels.csv at the same time (their rows end up on the wrong images after pull). The counter at the
-        top ("line 41 / 5676") has no holes anyway. To close the holes in the file names, run
-        renumber_files.py once, when everybody has pushed. "Undo delete" (Ctrl+Shift+Z) brings the line back."""
         if not self.rows:
             self.set_status("Nothing to delete", ERR_COLOR)
             return
-        self.commit_text()
         fn = self.rows[self.idx][0]
-        if not messagebox.askyesno("Delete", f"Delete this line and its image?\n\n{fn}\n\n"
-                                              "(the image goes to _deleted/, Ctrl+Shift+Z undoes)"):
+        if not messagebox.askyesno("Delete", f"Delete the entry and the file?\n\n{fn}"):
             return
-        trash = os.path.join(FOLDER, TRASH_DIR_NAME)
-        os.makedirs(trash, exist_ok=True)
-        stamp = time.strftime("%Y%m%d-%H%M%S")
+        # in the worst-lines mode go on with the next bad line, not with the neighbour in the file
+        qr = self.queue_rows()
+        next_name = None
+        if qr is not None and self.idx in qr:
+            k = qr.index(self.idx)
+            rest = qr[k + 1:] or qr[:k][::-1]
+            next_name = self.rows[rest[0]][0] if rest else None
         path = self.current_path()
-        trashed, trashed_orig = None, None
         try:
-            if os.path.isfile(path):
-                trashed = os.path.join(trash, f"{stamp}_{fn}")
-                shutil.move(path, trashed)
-            backup = os.path.join(ORIG_DIR, fn)
-            if os.path.isfile(backup):
-                trashed_orig = os.path.join(trash, f"{stamp}_original_{fn}")
-                shutil.move(backup, trashed_orig)
+            if os.path.exists(path) and os.path.isfile(path):
+                os.remove(path)
         except Exception as ex:
-            messagebox.showerror("Delete", f"Could not move the file to {TRASH_DIR_NAME}:\n{ex}")
+            messagebox.showerror("Delete", f"Could not delete the file:\n{ex}")
             return
-        row, orig, extra, at = self.rows[self.idx], self.original[self.idx], self.extra[self.idx], self.idx
-        try:
-            with open(os.path.join(trash, "deleted.csv"), "a", newline="", encoding="utf-8") as f:
-                csv.writer(f).writerow([stamp, fn, row[1], SOURCE_NAME])
-        except Exception:
-            pass
+        backup = os.path.join(ORIG_DIR, fn)
+        if os.path.exists(backup):
+            try:
+                os.remove(backup)
+            except Exception:
+                pass
         del self.rows[self.idx]
         del self.original[self.idx]
-        del self.extra[self.idx]
-        self.undo_stack.append({"at": at, "row": row, "original": orig, "extra": extra, "fn": fn,
-                                "trashed": trashed, "trashed_orig": trashed_orig})
         self._cache = None
         self.sel = None
         self.dirty = True
-        self.save(commit=False)
-        self.idx = min(self.idx, len(self.rows) - 1) if self.rows else 0
+        self.save()
+        if self.rows:
+            self.idx = min(self.idx, len(self.rows) - 1)
+            if next_name is not None:
+                for i, (name, _t) in enumerate(self.rows):
+                    if name == next_name:
+                        self.idx = i
+                        break
+        else:
+            self.idx = 0
         self.load_current()
-        msg = f"Deleted: {fn}"
-        self.set_status(msg + (". Ctrl+Shift+Z - undo" if self.rows else ". The list is empty."), OK_COLOR)
-
-    def undo_delete(self, _event=None):
-        if not self.undo_stack:
-            self.set_status("Nothing to undo", ERR_COLOR)
-            return "break"
-        self.commit_text()
-        u = self.undo_stack.pop()
-        try:
-            if u["trashed"] and os.path.isfile(u["trashed"]):
-                shutil.move(u["trashed"], os.path.join(FOLDER, u["fn"]))
-            if u["trashed_orig"] and os.path.isfile(u["trashed_orig"]):
-                os.makedirs(ORIG_DIR, exist_ok=True)
-                shutil.move(u["trashed_orig"], os.path.join(ORIG_DIR, u["fn"]))
-        except Exception as ex:
-            messagebox.showerror("Undo delete", f"Could not undo:\n{ex}")
-            return "break"
-        at = min(u["at"], len(self.rows))
-        self.rows.insert(at, [u["fn"], u["row"][1]])
-        self.original.insert(at, u["original"])
-        self.extra.insert(at, u["extra"])
-        self.idx = at
-        self._cache = None
-        self.dirty = True
-        self.save(commit=False)
-        self.load_current()
-        self.set_status(f"Restored: {u['fn']}", OK_COLOR)
-        return "break"
+        self.set_status(f"Deleted: {fn}" + ("" if self.rows else ". The list is empty."),
+                        OK_COLOR)
 
     def git_push(self, repo_root):
         push = subprocess.run([GIT_EXE, "push"], cwd=str(repo_root),
@@ -1349,9 +1270,8 @@ class App:
                 csv_relative,
                 images_relative + "/",
                 f":(exclude,glob){images_relative}/_originals/**",
-                f":(exclude,glob){images_relative}/{TRASH_DIR_NAME}/**",
                 f":(exclude){images_relative}/.verify_progress",
-                f":(exclude){images_relative}/.verify_progress_report",
+                f":(exclude){images_relative}/.verify_progress_worst",
                 f":(exclude){images_relative}/.verify_settings.json",
             ]
 
@@ -1403,14 +1323,9 @@ class App:
 
             current_file = self.rows[self.idx][0] if self.rows else "end"
 
-            if SOURCE_NAME == "test":       # the test set has no version numbers of its own
-                commit_message = f"test data checked till {current_file}"
-            elif SOURCE_NAME == "report":
-                commit_message = f"real data 0.{version} report fixes till {current_file}"
-            else:
-                commit_message = (
-                    f"real data 0.{version} checked till {current_file}"
-                )
+            commit_message = (
+                f"real data 0.{version} checked till {current_file}"
+            )
 
             commit = subprocess.run(
                 [
@@ -1481,30 +1396,24 @@ class App:
         self.clear_selection()
         return "break"
 
-    def report_rows(self):
-        """Report mode: the row indices that still have an open problem (kind filter of F4 applied)."""
-        return sorted({i for i, _, _ in self.report.problems(True)})
-
-    def report_step(self, step):
-        """Report mode: the row `step` problem lines away from the current one (None if there is none)."""
-        rows = self.report_rows()
-        if step > 0:
-            after = [i for i in rows if i > self.idx]
-            return after[min(step, len(after)) - 1] if after else None
-        before = [i for i in rows if i < self.idx]
-        return before[max(len(before) + step, 0)] if before else None
+    def step_index(self, step):
+        """Row index `step` lines away: in the worst-lines mode along the report, otherwise along the file."""
+        qr = self.queue_rows()
+        if qr is None:
+            return min(max(self.idx + step, 0), len(self.rows) - 1)
+        if not qr:
+            return self.idx
+        if self.idx in qr:
+            k = qr.index(self.idx)
+        else:   # not in the report any more (e.g. reached with Ctrl+F): continue from the next bad line below it
+            k = next((j for j, r in enumerate(qr) if r > self.idx), len(qr)) - (1 if step > 0 else 0)
+        return qr[min(max(k + step, 0), len(qr) - 1)]
 
     def go(self, step):
         if not self.rows:
             return "break"
         self.commit_text()
-        if REPORT_ONLY:
-            new = self.report_step(step)
-            if new is None:
-                self.set_status("No more problem lines in this direction", OK_COLOR)
-                return "break"
-        else:
-            new = min(max(self.idx + step, 0), len(self.rows) - 1)
+        new = self.step_index(step)
         if new != self.idx:
             self.idx = new
             self.load_current()
@@ -1516,19 +1425,11 @@ class App:
         self.commit_text()
         if self.dirty:
             self.save()
-        if REPORT_ONLY:
-            new = self.report_step(1)
-            if new is None:
-                left = len(self.report_rows())
-                self.set_status("That was the last problem line" + (f" ({left} still open above, F3 wraps around)"
-                                                                    if left else ". All fixed!"), OK_COLOR)
-            else:
-                self.idx = new
-                self.load_current()
-        elif self.idx >= len(self.rows) - 1:
-            self.set_status("This is the last line")
+        new = self.step_index(1)
+        if new == self.idx:
+            self.set_status("This is the last bad line" if self.queue is not None else "This is the last line")
         else:
-            self.idx += 1
+            self.idx = new
             self.load_current()
         return "break"
 
@@ -1585,44 +1486,21 @@ class App:
         self.root.destroy()
 
 
-def parse_args(argv=None):
-    ap = argparse.ArgumentParser(description="Check and fix the labels of a line data set.")
-    ap.add_argument("--source", "-s", choices=list(SOURCES), default=DATA_SOURCE,
-                    help=f"what to open (default: DATA_SOURCE = {DATA_SOURCE!r} at the top of this file)")
-    ap.add_argument("--data", default=None,
-                    help="another folder with labels.csv (+ images/) instead of the source's default folder")
-    return ap.parse_args(argv)
-
-
-def startup_error(text):
-    root = tk.Tk()
-    root.withdraw()
-    messagebox.showerror("Error", text)
-    root.destroy()
-
-
-def main(argv=None):
-    args = parse_args(argv)
-    use_source(args.source, args.data)
-    print(f"verity_labels: source={SOURCE_NAME}  labels={CSV_PATH}  images={FOLDER}")
+def main():
+    parser = argparse.ArgumentParser(description="Label checking tool.")
+    parser.add_argument("--worst", type=str, default=None, metavar="BAD_CSV",
+                        help="bad_<set>.csv from evaluate.py: go only through the lines the model reads worst "
+                             "(worst first), with the original and black-and-white view and the model's guess")
+    args = parser.parse_args()
     if not os.path.exists(CSV_PATH):
-        hint = ("\n\nMake the test set first: python make_test_set.py ..." if SOURCE_NAME == "test" else "")
-        startup_error(f"File not found:\n{CSV_PATH}{hint}")
+        root = tk.Tk()
+        root.withdraw()
+        messagebox.showerror("Error", f"File not found:\n{CSV_PATH}")
         return
-    with open(CSV_PATH, "rb") as f:
-        if f.read(40).startswith(b"version https://git-lfs"):
-            startup_error(f"{CSV_PATH}\nis only a Git LFS pointer. Run 'git lfs pull' first.")
-            return
-    if REPORT_ONLY and not os.path.exists(REPORT_PATH):
-        startup_error(f"Report not found:\n{REPORT_PATH}\n\nMake it first: python check_labels.py --ctc")
-        return
-    if REPORT_ONLY:
-        with open(REPORT_PATH, "rb") as f:
-            if f.read(40).startswith(b"version https://git-lfs"):
-                startup_error(f"{REPORT_PATH}\nis only a Git LFS pointer. Run 'git lfs pull' first.")
-                return
+    if args.worst and not os.path.exists(args.worst):
+        raise SystemExit(f"File not found: {args.worst}")
     root = tk.Tk()
-    App(root)
+    App(root, worst_csv=args.worst)
     root.mainloop()
 
 
