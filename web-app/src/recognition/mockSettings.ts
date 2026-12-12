@@ -33,7 +33,7 @@ export const mockSettings: MockSettings = {
 };
 
 export const MOCK_SCENARIO_LABELS: Record<MockScenario, string> = {
-  success: 'Success (sample text, one line per PNG)',
+  success: 'Success (three sample lines)',
   NO_TEXT_FOUND: 'Error: no handwriting found',
   POOR_QUALITY: 'Error: poor image quality',
   INVALID_IMAGE: 'Error: image rejected',

@@ -5,8 +5,11 @@
  *
  * - Switch between the real AI server and the mock.
  * - Mock scenarios, simulated delay, short timeout.
- * - The last recognition, per photo: every line PNG the browser cut out,
- *   the labels.csv that was sent and the labels.csv that came back.
+ * - The last recognition, per photo: every line image the server cut out
+ *   (segmentation.py) next to the text the AI read from it.
+ *
+ * Shown only to the admin account ("cloudy") with ?dev=1; the server sends
+ * the line images only to that account.
  */
 import { useState, useSyncExternalStore } from 'react';
 import { devInspector } from '../recognition/devInspector';
@@ -95,21 +98,24 @@ export function DevPanel({ backend, onBackendChange }: Props) {
           <div key={index} className="devbatch">
             <p>
               <strong>Photo {index + 1}</strong> · backend: <strong>{inspection.backend}</strong> · lines:{' '}
-              <strong>{inspection.lines.length}</strong> · training_consent:{' '}
+              <strong>{inspection.lines?.length ?? '?'}</strong> · training_consent:{' '}
               <strong>{String(inspection.trainingConsent)}</strong>
             </p>
-            <ol className="devlines">
-              {inspection.lines.map((line) => (
-                <li key={line.filename}>
-                  <span>{line.filename}</span>
-                  <img src={line.url} alt={line.filename} />
-                </li>
-              ))}
-            </ol>
-            <p>labels.csv sent:</p>
-            <pre>{inspection.sentCsv}</pre>
-            <p>labels.csv received:</p>
-            <pre>{inspection.receivedCsv ?? '(waiting or failed)'}</pre>
+            {inspection.lines === null ? (
+              <p>(waiting, or the request failed)</p>
+            ) : (
+              <ol className="devlines">
+                {inspection.lines.map((text, k) => (
+                  <li key={k}>
+                    <span>{String(k + 1).padStart(4, '0')}</span>
+                    <div>
+                      {inspection.crops[k] && <img src={inspection.crops[k]} alt={`line ${k + 1}`} />}
+                      <code>{text || '(empty)'}</code>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
           </div>
         ))
       )}

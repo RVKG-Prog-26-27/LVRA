@@ -25,7 +25,7 @@ export function PrivacyNotice({ open, onClose }: Props) {
   return (
     <dialog ref={dialogRef} className="privacy" aria-labelledby="privacy-title" onClose={onClose}>
       <h2 id="privacy-title">{lv.privacyLink}</h2>
-      <p className="effective">Spēkā no 2026. gada 8. novembra</p>
+      <p className="effective">Spēkā no 2026. gada 7. decembra</p>
 
       <h3>Kas apstrādā datus</h3>
       <p>
@@ -35,16 +35,18 @@ export function PrivacyNotice({ open, onClose }: Props) {
 
       <h3>Kādi dati tiek apstrādāti</h3>
       <p>
-        Attēli, ko jūs izvēlaties vai nofotografējat, no tiem izgrieztie teksta rindu attēli un atpazītais teksts. Mēs
-        neprasām vārdu, e-pastu vai citu informāciju par jums. Ja attēlā ir rakstīti personas dati, piemēram, vārdi vai
-        adreses, arī tie tiek apstrādāti.
+        Attēli, ko jūs izvēlaties vai nofotografējat, no tiem izgrieztie teksta rindu attēli un atpazītais teksts. Ja
+        reģistrējaties: lietotājvārds, no paroles aprēķināta jaucējvērtība (pašu paroli mēs neglabājam un no
+        jaucējvērtības to atjaunot nevar) un šodien atpazīto attēlu skaits. Bez konta: nejauši izveidots pārlūka
+        identifikators un atpazīto attēlu skaits. Mēs neprasām vārdu, e-pastu vai citu informāciju par jums. Ja attēlā
+        ir rakstīti personas dati, piemēram, vārdi vai adreses, arī tie tiek apstrādāti.
       </p>
 
       <h3>Kā notiek apstrāde</h3>
       <p>
-        Jūsu ierīcē katrs attēls tiek samazināts un sadalīts atsevišķos teksta rindu attēlos. Viss attēls no jūsu ierīces
-        netiek nosūtīts. Rindu attēli kopā ar tabulu (CSV) tiek nosūtīti atpazīšanas serverim Eiropas Savienībā.
-        Serveris atgriež atpazīto tekstu, un lietotne to parāda redaktorā. Jūsu labojumi redaktorā netiek nosūtīti.
+        Jūsu ierīcē katrs attēls tiek samazināts un nosūtīts atpazīšanas serverim Eiropas Savienībā. Serveris sadala
+        attēlu teksta rindās, atpazīst tekstu un atgriež to lietotnei, kas to parāda redaktorā. Jūsu labojumi redaktorā
+        netiek nosūtīti.
       </p>
 
       <h3>Kāpēc un uz kāda pamata</h3>
@@ -53,6 +55,10 @@ export function PrivacyNotice({ open, onClose }: Props) {
         1. punkta b) apakšpunkts).
       </p>
       <p>AI modeļa apmācība: tikai ar jūsu piekrišanu (6. panta 1. punkta a) apakšpunkts).</p>
+      <p>
+        Konts un attēlu skaita uzskaite: lai sniegtu pakalpojumu atbilstoši lietošanas noteikumiem (6. panta 1. punkta
+        b) apakšpunkts).
+      </p>
 
       <h3>Kas var redzēt datus un kur tie atrodas</h3>
       <p>
@@ -63,15 +69,18 @@ export function PrivacyNotice({ open, onClose }: Props) {
 
       <h3>Cik ilgi dati tiek glabāti</h3>
       <p>
-        Bez piekrišanas apmācībai rindu attēli un tabula tiek dzēsti uzreiz pēc teksta atpazīšanas. Ar piekrišanu tie
-        tiek glabāti līdz LVRA projekta beigām un pēc tam dzēsti. Atpazītais teksts jūsu pārlūkā pazūd, kad aizverat
-        lapu vai sākat no jauna.
+        Bez piekrišanas apmācībai attēls un rindu attēli tiek dzēsti uzreiz pēc teksta atpazīšanas. Ar piekrišanu rindu
+        attēli un atpazītais teksts tiek glabāti līdz LVRA projekta beigām un pēc tam dzēsti. Konta dati un attēlu
+        skaits tiek glabāti līdz projekta beigām vai līdz brīdim, kad lūdzat dzēst savu kontu. Atpazītais teksts jūsu
+        pārlūkā pazūd, kad aizverat lapu vai sākat no jauna.
       </p>
 
       <h3>Kas tiek saglabāts jūsu ierīcē</h3>
       <p>
-        Lietotne jūsu pārlūkā saglabā tikai to, ka esat pieņēmis lietošanas noteikumus, un jūsu izvēli par apmācību,
-        lai logs neparādītos katrā apmeklējumā. Lietotne neizmanto sīkdatnes, reklāmas vai lietošanas analīzes rīkus.
+        Lietotne jūsu pārlūkā saglabā, ka esat pieņēmis lietošanas noteikumus, un jūsu izvēli par apmācību. Tā izmanto
+        arī divas sīkdatnes, kas nepieciešamas tās darbībai: vienu ar nejaušu identifikatoru bezmaksas attēlu
+        skaitīšanai un, ja pieslēdzaties, pieslēgšanās sīkdatni, kas derīga 30 dienas vai līdz brīdim, kad izrakstāties.
+        Lietotne neizmanto reklāmas vai lietošanas analīzes rīkus.
       </p>
 
       <h3>Piekrišanas atsaukšana</h3>
@@ -83,8 +92,9 @@ export function PrivacyNotice({ open, onClose }: Props) {
 
       <h3>Jūsu tiesības</h3>
       <p>
-        Saskaņā ar Vispārīgo datu aizsardzības regulu jums ir tiesības saņemt informāciju par savu datu apstrādi. Ar
-        jautājumiem rakstiet uz <a href={`mailto:${email}`}>{email}</a>. Jums ir arī tiesības iesniegt sūdzību Datu
+        Saskaņā ar Vispārīgo datu aizsardzības regulu jums ir tiesības saņemt informāciju par savu datu apstrādi. Jums
+        ir arī tiesības lūgt dzēst savu kontu, rakstot uz <a href={`mailto:${email}`}>{email}</a> un norādot sava konta
+        lietotājvārdu. Ar jautājumiem rakstiet uz <a href={`mailto:${email}`}>{email}</a>. Jums ir arī tiesības iesniegt sūdzību Datu
         valsts inspekcijā (
         <a href="https://www.dvi.gov.lv" target="_blank" rel="noreferrer">
           www.dvi.gov.lv

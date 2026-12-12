@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { AccountStatus } from './account/account';
+import { useAccount } from './account/useAccount';
 import { useLvraApp } from './app/useLvraApp';
+import { AuthDialog, type AuthMode } from './components/AuthDialog';
 import { loadConsent, saveConsent, type ConsentChoice } from './consent/consentStorage';
 import { DevPanel } from './components/DevPanel';
 import { ErrorMessage } from './components/ErrorMessage';
@@ -19,13 +22,41 @@ export default function App() {
   const [termsOpen, setTermsOpen] = useState(consent === null);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const trainingConsent = consent?.trainingConsent ?? false;
-  const { state, selectFiles, rotate, remove, recognize, cancel, reset } = useLvraApp(trainingConsent);
+  const account = useAccount();
+  const { status } = account;
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
 
-  const showDevPanel = useMemo(() => new URLSearchParams(window.location.search).get('dev') === '1', []);
+  // The developer panel: ?dev=1 in the address AND logged in as the admin account.
+  const devRequested = useMemo(() => new URLSearchParams(window.location.search).get('dev') === '1', []);
+  const showDevPanel = devRequested && status.admin;
   const [backend, setBackend] = useState<Backend>(mockSettings.backend);
   useEffect(() => {
     if (showDevPanel) devInspector.enable();
+    else if (mockSettings.backend !== 'server') {
+      mockSettings.backend = 'server'; // after logging out: never keep the mock for normal use
+      setBackend('server');
+    }
   }, [showDevPanel]);
+
+  const { state, selectFiles, rotate, remove, recognize, cancel, reset } = useLvraApp({
+    trainingConsent,
+    dev: showDevPanel,
+    remaining: status.remaining,
+    onRemaining: account.setRemaining,
+  });
+
+  const limitMessage = status.user ? lv.limitUser : lv.limitGuest;
+  const remainingText =
+    status.remaining === null || status.admin
+      ? null
+      : status.period === 'day'
+        ? lv.remainingToday(status.remaining)
+        : lv.remainingGuest(status.remaining);
+
+  const onAuthDone = (next: AccountStatus) => {
+    account.setStatus(next);
+    setAuthMode(null);
+  };
 
   const chooseConsent = (value: boolean) => {
     const choice = { trainingConsent: value };
@@ -37,11 +68,35 @@ export default function App() {
   return (
     <div className="page">
       <header className="masthead">
-        <h1>
-          <span className="wordmark">{lv.appName}</span>
-          <span className="fullname">{lv.appFullName}</span>
-        </h1>
+        <div className="masthead-top">
+          <h1>
+            <span className="wordmark">{lv.appName}</span>
+            <span className="fullname">{lv.appFullName}</span>
+          </h1>
+          <div className="account">
+            {status.user ? (
+              <>
+                <span className="account-name">
+                  {status.user}
+                  {status.admin && <span className="account-badge">{lv.adminBadge}</span>}
+                </span>
+                <button type="button" className="link" onClick={() => void account.logout()}>
+                  {lv.logout}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="link" onClick={() => setAuthMode('login')}>
+                {lv.login}
+              </button>
+            )}
+          </div>
+        </div>
         <p className="intro">{lv.intro}</p>
+        {account.loaded && remainingText && (
+          <p className={`pill${status.remaining === 0 ? ' pill-empty' : ''}`} role="status">
+            {remainingText}
+          </p>
+        )}
       </header>
 
       <p className="demo-banner" role="note">
@@ -105,8 +160,26 @@ export default function App() {
             <ImagePicker onFiles={selectFiles} variant="add" />
 
             {state.error ? (
-              <ErrorMessage code={state.error} withTitle>
-                <button type="button" className="btn btn-primary" onClick={recognize}>
+              <ErrorMessage
+                code={state.error}
+                withTitle
+                message={state.error === 'LIMIT_REACHED' ? limitMessage : undefined}
+              >
+                {state.error === 'LIMIT_REACHED' && !status.user && (
+                  <>
+                    <button type="button" className="btn btn-primary" onClick={() => setAuthMode('login')}>
+                      {lv.login}
+                    </button>
+                    <button type="button" className="btn btn-secondary" onClick={() => setAuthMode('register')}>
+                      {lv.register}
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  className={state.error === 'LIMIT_REACHED' ? 'btn btn-quiet' : 'btn btn-primary'}
+                  onClick={recognize}
+                >
                   {lv.retry}
                 </button>
                 <button type="button" className="btn btn-quiet" onClick={reset}>
@@ -126,7 +199,9 @@ export default function App() {
           </>
         )}
 
-        {state.step === 'result' && <ResultTabs results={state.results} onStartOver={reset} />}
+        {state.step === 'result' && (
+          <ResultTabs results={state.results} onStartOver={reset} limitMessage={limitMessage} />
+        )}
       </main>
 
       <footer className="footer">
@@ -151,6 +226,13 @@ export default function App() {
         onOpenPrivacy={() => setPrivacyOpen(true)}
       />
       <PrivacyNotice open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
+      <AuthDialog
+        open={authMode !== null}
+        mode={authMode ?? 'login'}
+        onModeChange={setAuthMode}
+        onDone={onAuthDone}
+        onClose={() => setAuthMode(null)}
+      />
     </div>
   );
 }

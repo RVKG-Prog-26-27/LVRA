@@ -9,6 +9,8 @@ import { ResultEditor } from './ResultEditor';
 interface Props {
   results: PhotoResult[];
   onStartOver: () => void;
+  /** Text for a photo that was not sent because the free photos ran out. */
+  limitMessage: string;
 }
 
 type CopyState = 'idle' | 'copied' | 'failed';
@@ -18,7 +20,7 @@ type CopyState = 'idle' | 'copied' | 'failed';
  * per photo ("1. attēls", "2. attēls", ...); a photo that failed shows its
  * error in its tab. All editors stay mounted, so edits survive switching tabs.
  */
-export function ResultTabs({ results, onStartOver }: Props) {
+export function ResultTabs({ results, onStartOver, limitMessage }: Props) {
   const many = results.length > 1;
   const [active, setActive] = useState(0);
   const textsRef = useRef<string[]>(results.map(() => ''));
@@ -107,7 +109,11 @@ export function ResultTabs({ results, onStartOver }: Props) {
               onTextChange={onTextChange[i]}
             />
           ) : (
-            <ErrorMessage code={r.error} withTitle />
+            <ErrorMessage
+              code={r.error}
+              withTitle
+              message={r.error === 'LIMIT_REACHED' ? limitMessage : undefined}
+            />
           )}
         </div>
       ))}

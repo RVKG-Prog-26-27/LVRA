@@ -17,6 +17,17 @@ export const config = {
     apiUrl: '/api/recognize',
   },
 
+  account: {
+    /** Account endpoints on the same server (web-app/server/app.py). */
+    meUrl: '/api/me',
+    loginUrl: '/api/login',
+    registerUrl: '/api/register',
+    logoutUrl: '/api/logout',
+    /** Same rules as the server (accounts.py): 4 to 20 English letters a-z and digits. */
+    usernamePattern: /^[A-Za-z0-9]{4,20}$/,
+    passwordMinLength: 8,
+  },
+
   /**
    * Highlighting of uncertain words in the editor. Switched off for now: the
    * AI returns only text per line (labels.csv), without confidence values.
@@ -38,17 +49,12 @@ export const config = {
     maxTotalBytes: 50 * 1024 * 1024,
   },
 
-  lines: {
-    /** More lines than this in one photo is treated as unreadable (protects the server). */
-    maxLines: 100,
-  },
-
   terms: {
     /**
      * Version of the terms of use. When it changes, every user sees the terms
      * window again and has to choose again. Use the "Spēkā no" date.
      */
-    version: '2026-11-08',
+    version: '2026-12-07',
     /** Key in the browser's localStorage where the user's choice is remembered. */
     storageKey: 'lvra.terms',
   },

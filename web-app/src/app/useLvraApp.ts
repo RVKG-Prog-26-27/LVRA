@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { config } from '../config/config';
-import { loadImageFile, prepareLineImages } from '../image/imageProcessing';
+import { loadImageFile, preparePhoto } from '../image/imageProcessing';
 import { createRecognitionService } from '../recognition/createRecognitionService';
 import { devInspector } from '../recognition/devInspector';
 import { toAppError, type AppErrorCode } from '../recognition/errors';
@@ -9,13 +9,27 @@ import { recognizeHandwriting } from '../recognition/recognizeHandwriting';
 import { buildSegments } from '../recognition/segments';
 import { appReducer, initialState, type PhotoItem, type PhotoResult } from './appState';
 
+export interface LvraAppOptions {
+  /** The user's choice in the terms window; the server keeps line images for training only when true. */
+  trainingConsent: boolean;
+  /** The developer panel is open (admin account with ?dev=1). */
+  dev: boolean;
+  /** Photos the user has left (null = no limit), from the account status. */
+  remaining: number | null;
+  /** Called with the new count after each photo the server recognised (or refused for the limit). */
+  onRemaining: (remaining: number | null | undefined) => void;
+}
+
 /**
  * Connects the UI to the image and recognition layers.
- * trainingConsent is the user's choice in the terms window; it is sent to the
- * server, which keeps the line images for training only when it is true.
  */
-export function useLvraApp(trainingConsent: boolean) {
+export function useLvraApp({ trainingConsent, dev, remaining, onRemaining }: LvraAppOptions) {
   const service = useMemo(() => createRecognitionService(), []);
+  /** The count during a batch of photos (the prop only updates after a render). */
+  const remainingRef = useRef(remaining);
+  useEffect(() => {
+    remainingRef.current = remaining;
+  }, [remaining]);
   const [state, dispatch] = useReducer(appReducer, initialState);
   /** The photos currently held in memory, so they can always be released. */
   const itemsRef = useRef<PhotoItem[]>([]);
@@ -96,24 +110,39 @@ export function useLvraApp(trainingConsent: boolean) {
     const results: PhotoResult[] = [];
 
     try {
-      // One photo after another, each as its own request with its own 0001.png, 0002.png, ...
+      // One photo after another, each as its own request; the server splits it into lines.
       for (let i = 0; i < items.length; i++) {
         dispatch({ type: 'RECOGNIZE_PROGRESS', current: i });
+        // No free photos left: the rest are not sent (the mock does not count).
+        if (mockSettings.backend === 'server' && remainingRef.current === 0) {
+          results.push({ ok: false, error: 'LIMIT_REACHED' });
+          continue;
+        }
         try {
           const { image, rotation } = items[i];
-          const lines = await prepareLineImages(image, rotation, { ...config.image, maxLines: config.lines.maxLines });
-          const result = await recognizeHandwriting(service, lines, {
+          const photo = await preparePhoto(image, rotation, config.image);
+          const outcome = await recognizeHandwriting(service, photo, {
             timeoutMs,
             trainingConsent,
+            dev,
             signal: controller.signal,
           });
-          const words = config.highlightUncertainWords ? result.words : [];
-          results.push({ ok: true, segments: buildSegments(result.text, words, config.uncertainConfidenceThreshold) });
+          if (outcome.remaining !== undefined) remainingRef.current = outcome.remaining;
+          onRemaining(outcome.remaining);
+          const words = config.highlightUncertainWords ? outcome.result.words : [];
+          results.push({
+            ok: true,
+            segments: buildSegments(outcome.result.text, words, config.uncertainConfidenceThreshold),
+          });
         } catch (error) {
           const { code } = toAppError(error);
           if (code === 'CANCELLED') {
             dispatch({ type: 'RECOGNIZE_CANCELLED' });
             return;
+          }
+          if (code === 'LIMIT_REACHED') {
+            remainingRef.current = 0;
+            onRemaining(0);
           }
           // This photo failed; the others are still recognised.
           results.push({ ok: false, error: code });
@@ -132,7 +161,7 @@ export function useLvraApp(trainingConsent: boolean) {
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
     }
-  }, [state, service, releaseAll, trainingConsent]);
+  }, [state, service, releaseAll, trainingConsent, dev, onRemaining]);
 
   const cancel = useCallback(() => abortRef.current?.abort(), []);
 

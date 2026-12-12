@@ -1,31 +1,35 @@
 import { devInspector } from './devInspector';
 import { AppError, toAppError } from './errors';
-import { buildLabelsCsv, parseLabelsCsv } from './labelsCsv';
 import { mockSettings } from './mockSettings';
-import type { HandwritingRecognitionService, LineImage, RecognitionResult } from './types';
+import type { HandwritingRecognitionService, RecognitionResult } from './types';
 
 export interface RecognizeHandwritingOptions {
   timeoutMs: number;
   trainingConsent: boolean;
+  /** true when the developer panel is open (admin only). */
+  dev: boolean;
   /** Aborted when the user presses "Atcelt". */
   signal?: AbortSignal;
 }
 
+export interface RecognizeHandwritingOutcome {
+  result: RecognitionResult;
+  /** Photos left after this one, as the server reported it (null = no limit, undefined = not reported). */
+  remaining?: number | null;
+}
+
 /**
- * The single entry point the UI uses: line images in, recognised text out.
- * Builds labels.csv, adds the timeout and cancellation on top of whichever
- * service is active, and turns the returned CSV into text for the editor.
+ * The single entry point the UI uses: one photo in, recognised text out.
+ * Adds the timeout and cancellation on top of whichever service is active
+ * and joins the returned lines into text for the editor.
  */
 export async function recognizeHandwriting(
   service: HandwritingRecognitionService,
-  lines: LineImage[],
-  { timeoutMs, trainingConsent, signal }: RecognizeHandwritingOptions,
-): Promise<RecognitionResult> {
-  if (lines.length === 0) throw new AppError('NO_TEXT_FOUND');
+  photo: Blob,
+  { timeoutMs, trainingConsent, dev, signal }: RecognizeHandwritingOptions,
+): Promise<RecognizeHandwritingOutcome> {
   if (signal?.aborted) throw new AppError('CANCELLED');
-
-  const labelsCsv = buildLabelsCsv(lines.map((l) => ({ filename: l.filename, text: '' })));
-  devInspector.recordRequest(mockSettings.backend, lines, labelsCsv, trainingConsent);
+  devInspector.recordRequest(mockSettings.backend, trainingConsent);
 
   const controller = new AbortController();
   let timedOut = false;
@@ -42,10 +46,10 @@ export async function recognizeHandwriting(
     }, timeoutMs);
   });
 
-  let csv: string;
+  let response;
   try {
-    csv = await Promise.race([
-      service.recognize({ lines, labelsCsv, trainingConsent }, { signal: controller.signal }),
+    response = await Promise.race([
+      service.recognize({ photo, trainingConsent, dev }, { signal: controller.signal }),
       timeout,
     ]);
   } catch (error) {
@@ -55,18 +59,10 @@ export async function recognizeHandwriting(
     clearTimeout(timer);
     signal?.removeEventListener('abort', onUserAbort);
   }
-  devInspector.recordResponse(csv);
+  devInspector.recordResponse(response.lines, response.crops ?? []);
 
-  // Put the text back in the order of the line images (1.png = first line).
-  let rows;
-  try {
-    rows = parseLabelsCsv(csv);
-  } catch (error) {
-    throw new AppError('UNKNOWN', error instanceof Error ? error.message : 'Bad CSV');
-  }
-  const byName = new Map(rows.map((r) => [r.filename, r.text]));
-  const textLines = lines.map((l) => (byName.get(l.filename) ?? '').replace(/\r?\n/g, ' ').trim());
+  const textLines = response.lines.map((line) => line.replace(/\r?\n/g, ' ').trim());
   if (textLines.every((t) => t === '')) throw new AppError('NO_TEXT_FOUND', 'Empty result');
 
-  return { text: textLines.join('\n'), words: [] };
+  return { result: { text: textLines.join('\n'), words: [] }, remaining: response.remaining };
 }

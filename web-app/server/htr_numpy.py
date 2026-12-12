@@ -15,7 +15,11 @@ KEEP IN SYNC with latvian_htr:
                     (they are not stored in the checkpoint, except x_stride,
                     which save_checkpoint() puts into the checkpoint package)
   synthetic_data.py TARGET_HEIGHT
-  dataset.py / infer.py  how a line image is prepared (prepare_line below)
+  dataset.py / infer.py  how a line image is prepared (prepare_line below):
+                    "gray" mode = autocontrast + invert, "bw" mode = binarize_ink
+                    (copied below, with its BW_* settings). The mode is read from
+                    the checkpoint's meta ("preprocess"); a checkpoint without it
+                    (crnn_best_migrated.pt) was trained in "gray" mode.
   alphabet.py       alphabet_table.py (the table is picked by the number of classes
                     in the checkpoint: 137 now, 131 for the older crnn_best.pt)
 If model.py changes, loading the checkpoint fails with a clear message in
@@ -28,9 +32,10 @@ import threading
 import zipfile
 
 import numpy as np
-from PIL import Image, ImageOps
+from numpy.lib.stride_tricks import sliding_window_view
+from PIL import Image, ImageFilter, ImageOps
 
-from alphabet_table import alphabet_for, decode_beam_search
+from alphabet_table import alphabet_for, check_alphabet_hash, decode_beam_search
 
 TARGET_HEIGHT = 64  # same as latvian_htr/synthetic_data.py
 BEAM_WIDTH = 5  # same default as latvian_htr/infer.py
@@ -61,9 +66,12 @@ def _rebuild_tensor(storage, offset, size, stride, *_):
 
 def load_checkpoint(path):
     """
-    Reads a PyTorch checkpoint without PyTorch and returns (weights, x_stride),
-    like load_checkpoint() in latvian_htr/model.py. A checkpoint that holds
-    only the weights (older format) gets x_stride 2.
+    Reads a PyTorch checkpoint without PyTorch and returns
+    (weights, x_stride, meta), like load_checkpoint() in latvian_htr/model.py.
+    A checkpoint that holds only the weights (older format) gets x_stride 2
+    and an empty meta. meta["preprocess"] is the input preparation the model
+    was trained with ("gray" or "bw"); it is "gray" when the checkpoint does
+    not say. meta["alphabet_hash"] is the alphabet's fingerprint, if stored.
     Only plain tensors, numbers and dictionaries are allowed; any other object
     in the file is refused, so a tampered checkpoint cannot run code.
     """
@@ -101,7 +109,13 @@ def load_checkpoint(path):
     x_stride = content.get("x_stride", 2) if isinstance(content, dict) and "rnn.fc.weight" not in content else 2
     if x_stride not in (2, 4):
         raise RuntimeError(f"Checkpoint has x_stride={x_stride!r}; the server knows only 2 and 4 (see latvian_htr/model.py)")
-    return weights, int(x_stride)
+    meta = dict(content["meta"]) if isinstance(content, dict) and isinstance(content.get("meta"), dict) else {}
+    meta["preprocess"] = meta.get("preprocess") or "gray"
+    if meta["preprocess"] not in ("gray", "bw"):
+        raise RuntimeError(
+            f"Checkpoint was trained with preprocessing {meta['preprocess']!r}; the server knows only 'gray' and 'bw'"
+        )
+    return weights, int(x_stride), meta
 
 
 _WEIGHT_KEY = "rnn.fc.weight"
@@ -250,16 +264,62 @@ def forward(sd, image, x_stride=2):
 
 # ---------------------------------------------------------------- recogniser
 
-def prepare_line(img):
+# --- "bw" preparation: a copy of latvian_htr/dataset.py binarize_ink (KEEP IN SYNC, same numbers) ---
+BW_BG_SIZE = 5        # size of the max filter that finds the paper level (on a 4x smaller picture)
+BW_BLANK_INK = 0.2    # if even the darkest 0.5% of pixels are less than 20% darker than the paper: blank line
+BW_EDGE_BLUR = 0.6    # radius of the slight blur of the binary edges
+BW_PEAK_WIN = 41      # window (px, along the width) for the local peak darkness of the strokes
+BW_MIN_PEAK = 0.20    # the peak is never taken below this
+BW_ABS_MIN = 0.05     # a pixel less dark than this compared to the paper is never ink
+BW_REL_LOW = 0.25     # below this share of the local peak: paper
+BW_REL_HIGH = 0.60    # above this share of the local peak: ink; in between a smooth transition
+
+
+def _max_x(a, k):
+    """Sliding maximum of window k along the width (axis 1) of a 2D array; the edges are repeated."""
+    p = np.pad(a, ((0, 0), (k // 2, k // 2)), mode="edge")
+    return sliding_window_view(p, k, axis=1).max(axis=-1)
+
+
+def binarize_ink(img):
+    """Pillow image -> uint8 array [H, W]: ink = 255, paper = 0 (soft edges). Same as latvian_htr/dataset.py."""
+    gray = img.convert("L")
+    w, h = gray.size
+    small = gray.resize((max(1, w // 4), max(1, h // 4)), Image.BOX)
+    paper = small.filter(ImageFilter.MaxFilter(BW_BG_SIZE)).filter(ImageFilter.GaussianBlur(2))
+    paper = np.asarray(paper.resize((w, h), Image.BILINEAR), dtype=np.float32)
+    ink = np.clip(1.0 - np.asarray(gray, dtype=np.float32) / np.maximum(paper, 1.0), 0.0, 1.0)
+    if np.percentile(ink, 99.5) < BW_BLANK_INK:
+        return np.zeros((h, w), dtype=np.uint8)
+
+    peak = _max_x(ink.max(axis=0, keepdims=True), BW_PEAK_WIN)[0]
+    ker = np.convolve(np.ones(11), np.ones(11))
+    ker = (ker / ker.sum()).astype(np.float32)
+    peak = np.convolve(np.pad(peak, len(ker) // 2, mode="edge"), ker, mode="valid")
+    peak = np.maximum(peak, BW_MIN_PEAK)[None, :]
+
+    rel = ink / peak
+    soft = np.clip((rel - BW_REL_LOW) / (BW_REL_HIGH - BW_REL_LOW), 0.0, 1.0)
+    soft[ink < BW_ABS_MIN] = 0.0
+    mask = (soft * 255).astype(np.uint8)
+    return np.array(Image.fromarray(mask).filter(ImageFilter.GaussianBlur(BW_EDGE_BLUR)))
+
+
+def prepare_line(img, preprocess="gray"):
     """
-    Same steps as latvian_htr/infer.py load_image + dataset.py image_to_tensor:
-    greyscale, scale to 64 px height, auto contrast, invert (ink = 1).
-    The browser already crops each line with margins like the training images.
+    Same steps as latvian_htr open_line_image + dataset.py image_to_tensor:
+    greyscale, scale to 64 px height, then
+      "gray": auto contrast and invert (ink = 1)
+      "bw":   binarize_ink (ink = 1, paper = 0, soft edges)
+    The server's line splitter (segmentation.py) cuts each line with margins
+    like the training images.
     """
     gray = img.convert("L")
     w, h = gray.size
     new_w = max(1, int(w * (TARGET_HEIGHT / h)))
     gray = gray.resize((new_w, TARGET_HEIGHT), Image.BILINEAR)
+    if preprocess == "bw":
+        return binarize_ink(gray).astype(np.float32) / 255.0
     gray = ImageOps.autocontrast(gray, cutoff=1)
     return 1.0 - np.asarray(gray, dtype=np.float32) / 255.0
 
@@ -271,20 +331,29 @@ class Recognizer:
         self.checkpoint_path = checkpoint_path
         self._weights = None
         self._x_stride = 2
+        self._preprocess = "gray"
         self._alphabet = None
         self._lock = threading.Lock()
 
     def _ensure_loaded(self):
         with self._lock:
             if self._weights is None:
-                weights, x_stride = load_checkpoint(self.checkpoint_path)
-                self._alphabet = check_architecture(weights)
+                weights, x_stride, meta = load_checkpoint(self.checkpoint_path)
+                alphabet = check_architecture(weights)
+                check_alphabet_hash(alphabet, meta.get("alphabet_hash"))
+                self._alphabet = alphabet
                 self._x_stride = x_stride
+                self._preprocess = meta["preprocess"]
                 self._weights = weights
 
     @property
     def loaded(self):
         return self._weights is not None
+
+    @property
+    def preprocess(self):
+        """The input preparation of the loaded checkpoint ("gray" or "bw")."""
+        return self._preprocess
 
     def recognize(self, img):
         """
@@ -293,5 +362,5 @@ class Recognizer:
         mark from the text the user sees and keeps it in the training data.
         """
         self._ensure_loaded()
-        log_probs = forward(self._weights, prepare_line(img), self._x_stride)
+        log_probs = forward(self._weights, prepare_line(img, self._preprocess), self._x_stride)
         return decode_beam_search(log_probs, beam_width=BEAM_WIDTH, alphabet=self._alphabet).strip()

@@ -6,14 +6,16 @@ interface Props {
   code: AppErrorCode;
   /** Show the "Neizdevās atpazīt tekstu" heading (recognition errors). */
   withTitle?: boolean;
+  /** Replaces the standard text for the code (used for the free-photo limit). */
+  message?: string;
   children?: ReactNode;
 }
 
-export function ErrorMessage({ code, withTitle, children }: Props) {
+export function ErrorMessage({ code, withTitle, message, children }: Props) {
   return (
     <div className="error" role="alert">
       {withTitle && <p className="error-title">{lv.errorTitle}</p>}
-      <p>{errorMessage(code)}</p>
+      <p>{message ?? errorMessage(code)}</p>
       {children && <div className="actions">{children}</div>}
     </div>
   );
