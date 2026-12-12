@@ -17,6 +17,7 @@ from tkinter import messagebox
 from PIL import Image, ImageOps, ImageTk, ImageDraw, ImageFilter
 from pathlib import Path
 
+from floating_media import FloatingDesk   # floating GIF windows
 from report_nav import ReportNavigator   # problem list from check_labels.py (F3 / F4)
 
 BASE = Path(__file__).resolve().parent
@@ -72,7 +73,27 @@ def use_source(name, data=None):
     REPORT_PATH = Path(src["report"])
     PROGRESS_PATH = os.path.join(FOLDER, ".verify_progress_report" if REPORT_ONLY else ".verify_progress")
     ORIG_DIR = os.path.join(FOLDER, "_originals")
-PRIKOL_DIR = BASE / "prikol"   # GIFs for the slots are taken from this folder
+MEDIA_DIR_NAMES = ("prikol", "gifs for verity_labels")   # the folder was renamed once: both work
+
+
+def is_lfs_pointer(path):
+    """A Git LFS pointer (git lfs pull was not run) is a tiny text file, not a picture."""
+    try:
+        with open(path, "rb") as f:
+            return f.read(40).startswith(b"version https://git-lfs")
+    except OSError:
+        return False
+
+
+def find_media_dir():
+    existing = [BASE / n for n in MEDIA_DIR_NAMES if (BASE / n).is_dir()]
+    for d in existing:          # the first folder that really has media files
+            if any(p.is_file() and p.suffix.lower() in (".gif", ".png", ".jpg", ".jpeg", ".webp", ".mp4", ".webm", ".mov") for p in d.iterdir()):
+                return d
+    return existing[0] if existing else BASE / MEDIA_DIR_NAMES[0]
+
+
+PRIKOL_DIR = find_media_dir()   # GIFs for the slots are taken from this folder
 
 # Cosmic Purple theme
 BG = "#130924"
@@ -443,7 +464,7 @@ class MediaSlot:
         self.frame.after(self.POLL_MS, self.poll)
 
     def show_empty(self):
-        self.label.config(image="", text="put images / GIFs / videos\ninto 'prikol'")
+        self.label.config(image="", text=f"no media in '{PRIKOL_DIR.name}'\n(run: git lfs pull)")
 
     def on_resize(self, e):
         self.target = (max(e.width - 2, 8), max(e.height - 2, 8))
@@ -537,7 +558,7 @@ class App:
         left.config(padx=10, pady=10)
 
         header = tk.Frame(left, bg=PANEL)
-        header.pack(fill="x", pady=(0, 6))
+        header.pack(anchor="w", pady=(0, 6))
         
         labels = tk.Frame(header, bg=PANEL)
         labels.pack(side="left", anchor="n")
@@ -548,18 +569,14 @@ class App:
         tk.Frame(labels, bg=ACCENT, height=2).pack(fill="x", pady=(4, 0))
 
         os.makedirs(PRIKOL_DIR, exist_ok=True)
-        gifs = tk.Frame(header, bg=PANEL, height=GIF_HEIGHT)
-        gifs.pack(side="left", fill="both", expand=True, padx=(10, 0))
-        gifs.grid_propagate(False)
-        gifs.rowconfigure(0, weight=1)
-        self.gif_slots = []
-        for col in range(GIF_SLOTS):
-            gifs.columnconfigure(col, weight=1, uniform="gif")
-            slot = MediaSlot(gifs, self.scan_prikol, self.save_settings, mode="stretch")
-            slot.frame.grid(row=0, column=col, sticky="nsew", padx=(0 if col == 0 else 6, 0))
-            self.gif_slots.append(slot)
+        self.desk = FloatingDesk(self, left, globals())      # floating media windows (behind the text and buttons)
+        self.gif_slots = self.desk.slots
+        self.big_slot = None
+        # bottom block (hints, buttons) is packed first, so it keeps its place; the free space stays for the windows
+        bottom = tk.Frame(left, bg=PANEL)
+        bottom.pack(side="bottom", anchor="w")
 
-        vpane = tk.PanedWindow(left, orient="vertical", bg=PANEL, bd=0, sashwidth=6, sashrelief="flat")
+        vpane = tk.Frame(left, bg=PANEL)
         vpane.pack(fill="both", expand=True)
 
         top = tk.Frame(vpane, bg=PANEL)
@@ -583,7 +600,7 @@ class App:
         make_button(btns, "🗑 Delete", self.delete_current).pack(side="right")
         make_button(btns, "↶ Undo delete", self.undo_delete).pack(side="right", padx=(0, 6))
 
-        bottom = tk.Frame(vpane, bg=PANEL)
+        bottom.config(bg=PANEL)
         notes = tk.Frame(bottom, bg=PANEL)
         notes.pack(side="left", fill="both", expand=True, anchor="n", pady=(6, 0))
         self.status = make_copyable(notes, "", ("Segoe UI", 10), MUTED, 2, width=40)
@@ -595,7 +612,7 @@ class App:
             "Ctrl+Wheel - zoom    Ctrl+0 - reset zoom    Wheel / RMB drag - pan\n"
             f"Ctrl+L / Ctrl+Shift+L - rotate 90° left / right    Ctrl+Shift+←/→ - rotate {ROTATE_FINE_STEP:g}°\n"
             "🗑 Delete - line + image (to _deleted/)    Ctrl+Shift+Z - undo delete\n"
-            "Media slots: click - next, right click - random\n"
+            "Media windows: drag title, X closes, corner resizes\n"
             "F3 / Shift+F3 - next / prev problem    F4 - problem list",
             ("Segoe UI", 9), MUTED, 7, width=40)
         self.hints.pack(fill="both", expand=True, pady=(4, 0))
@@ -603,15 +620,16 @@ class App:
         report_row.pack(fill="x", pady=(6, 0))
         make_button(report_row, "Problems (F4)", lambda: self.report.open_panel()).pack(side="left", padx=(0, 6))
         make_button(report_row, "Next problem (F3)", lambda: self.report.next_problem(1)).pack(side="left")
+        make_button(notes, "＋ Media window", lambda: self.desk.open()).pack(fill="x", pady=(6, 0))
         make_button(notes, "💜 Commit & Push to Git", self.commit_to_git).pack(fill="x", pady=(6, 0))
 
-        self.big_slot = MediaSlot(bottom, self.scan_prikol, self.save_settings, mode=BIG_MODE)
-        self.big_slot.frame.pack(side="right", fill="both", expand=True, padx=(8, 0), pady=(6, 0))
+        pass
+        pass
 
-        vpane.add(top, stretch="always", minsize=150)
-        vpane.add(bottom, stretch="never", minsize=120, height=BIG_HEIGHT)
+        top.pack(fill="both", expand=True)
+        pass
         hpane.add(left_outer, stretch="never", minsize=450, width=LEFT_WIDTH)
-        self.load_settings()
+        pass   # the windows open by themselves (FloatingDesk)
 
         right_outer = RoundedFrame(hpane, radius=18, fill=CANVAS_BG, outline=PANEL_BORDER, bg=BG)
         hpane.add(right_outer, stretch="always", minsize=300)
@@ -794,7 +812,7 @@ class App:
     def scan_prikol(self):
         try:
             return sorted(p for p in Path(PRIKOL_DIR).iterdir()
-                          if p.is_file() and p.suffix.lower() in MEDIA_EXTS)
+                          if p.is_file() and p.suffix.lower() in MEDIA_EXTS and not is_lfs_pointer(p))
         except Exception:
             return []
 
