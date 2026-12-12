@@ -72,7 +72,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_APP_DIR = os.path.dirname(HERE)
 DIST_DIR = os.path.join(WEB_APP_DIR, "dist")
 HTR_DIR = os.path.abspath(os.environ.get("LVRA_HTR_DIR", os.path.join(WEB_APP_DIR, "..", "latvian_htr")))
-CHECKPOINT = os.environ.get("LVRA_CHECKPOINT", os.path.join(HTR_DIR, "checkpoints_v2", "crnn_best_migrated.pt"))
+CHECKPOINT = os.environ.get("LVRA_CHECKPOINT", os.path.join(HTR_DIR, "checkpoints", "stage2", "crnn_best.pt"))
 DATA_DIR = os.path.expanduser(os.environ.get("LVRA_DATA_DIR", "~/lvra_data/real_dataset"))
 
 MAX_LINES = 100            # more lines than this in one photo is treated as unreadable
