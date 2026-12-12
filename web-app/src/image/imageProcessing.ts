@@ -1,11 +1,10 @@
 /**
  * Browser-side image handling: open the user's file, draw it rotated and
- * scaled, and cut it into line images for recognition.
+ * scaled, and turn it into the JPEG that is sent to the server, which splits
+ * it into lines (web-app/server/segmentation.py).
  * Everything happens in memory; nothing is written to disk or storage.
  */
 import { AppError } from '../recognition/errors';
-import type { LineImage } from '../recognition/types';
-import { splitCanvasIntoLines } from './lineSegmentation';
 import { fitWithin, rotatedSize, type Rotation, type Size } from './imageSize';
 
 export interface LoadedImage {
@@ -119,21 +118,24 @@ export function drawRotated(
   ctx.restore();
 }
 
+/** JPEG quality of the photo sent to the server: high, so faint strokes survive the compression. */
+const JPEG_QUALITY = 0.92;
+
 /**
- * Rotates and scales the photo (max 1920 x 1080 in its orientation), then
- * splits it into line images 0001.png, 0002.png, ... (top line first).
- * The full photo itself is never sent anywhere.
+ * Rotates and scales the photo (max 1920 x 1080 in its orientation) and
+ * returns it as a JPEG for the server.
  */
-export async function prepareLineImages(
+export async function preparePhoto(
   image: LoadedImage,
   rotation: Rotation,
-  options: { maxLongSide: number; maxShortSide: number; maxLines: number },
-): Promise<LineImage[]> {
+  options: { maxLongSide: number; maxShortSide: number },
+): Promise<Blob> {
   const canvas = document.createElement('canvas');
-  let blobs: Blob[];
   try {
     drawRotated(canvas, image, rotation, options.maxLongSide, options.maxShortSide);
-    blobs = await splitCanvasIntoLines(canvas);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
+    if (!blob || blob.size === 0) throw new Error('Empty JPEG');
+    return blob;
   } catch (error) {
     throw new AppError('IMAGE_PROCESSING_FAILED', error instanceof Error ? error.message : undefined);
   } finally {
@@ -141,12 +143,4 @@ export async function prepareLineImages(
     canvas.width = 0;
     canvas.height = 0;
   }
-  if (blobs.length === 0) throw new AppError('NO_TEXT_FOUND', 'No text lines found');
-  if (blobs.length > options.maxLines) throw new AppError('POOR_QUALITY', `${blobs.length} lines found`);
-  return blobs.map((blob, i) => ({ filename: lineFilename(i), blob }));
-}
-
-/** 0 -> 0001.png, the naming used by latvian_htr's labels.csv. */
-export function lineFilename(index: number): string {
-  return `${String(index + 1).padStart(4, '0')}.png`;
 }

@@ -2,17 +2,19 @@
 
 A responsive web app (phone first) that turns a photo of handwritten Latvian text into digital text the user can read, correct and copy. Made by the Konstantins, team Slepie.
 
-> **Version 0.2 (beta).** The web app and the AI run together on PythonAnywhere (EU). The AI is the CRNN model from `../latvian_htr` (`checkpoints_v2/crnn_best_migrated.pt`), run with numpy.
+> **Version 0.3 (GOLD).** The web app and the AI run together on PythonAnywhere (EU). The AI is the CRNN model from `../latvian_htr` (`checkpoints_v2/crnn_best_migrated.pt`), run with numpy. New in 0.3: the line splitting runs on the server, user accounts with free-use limits, and a dark design.
 
 ## User flow
 
 1. **First visit:** the "Lietošanas noteikumi" window opens and cannot be skipped. The user chooses **Piekrītu visiem noteikumiem** (includes consent to AI training) or **Piekrītu tikai obligātajiem** (no training). The choice is remembered in the browser. The footer link "Lietošanas noteikumi" reopens the window to change it.
 2. The user taps **Izvēlēties attēlus** (photo library, several photos at once) or **Uzņemt foto** (camera). More photos can be added from the preview with **Uzņemt vēl foto** and **Pievienot no galerijas**. All photos together may be up to 50 MB.
 3. The app shows a preview of each photo. The user can rotate or remove each one and confirms with **Atpazīt tekstu**.
-4. The photos are recognised one after another. For each photo, in the browser, the photo is rotated, scaled to fit 1920 x 1080 (1080 x 1920 for portrait), straightened if the writing is tilted, and **split into one image per text line**: `0001.png` is the first line, `0002.png` the second, and so on. The full photo is never sent.
-5. The line PNGs, a `labels.csv` (header `filename,text`, text column empty) and the consent choice are sent to the server. The server fills in the text column and sends the CSV back.
-6. The editor shows the text, one line per PNG, in order. With several photos each photo has its own tab ("1. attēls", "2. attēls", ...); a photo that failed shows its error in its tab. The user can correct the text. **Kopēt tekstu** copies one photo's text, **Kopēt visu** copies all of them. Corrections are not sent anywhere.
+4. The photos are recognised one after another. For each photo the browser rotates it and scales it to fit 1920 x 1080 (1080 x 1920 for portrait), then sends it as a JPEG with the consent choice to the server.
+5. The server **splits the photo into one image per text line** (straightening it if the writing is tilted), reads every line with the AI and sends the lines back as JSON, top line first, together with the number of photos the user has left.
+6. The editor shows the text, one line per text line, in order. With several photos each photo has its own tab ("1. attēls", "2. attēls", ...); a photo that failed shows its error in its tab. The user can correct the text. **Kopēt tekstu** copies one photo's text, **Kopēt visu** copies all of them. Corrections are not sent anywhere.
 7. After recognition the photos are deleted from the browser's memory and only the text remains.
+
+**Accounts and limits.** Without an account a browser may recognise **3 photos** in total. A free account (user name and password only) allows **5 photos per day**; the count resets at midnight Riga time. The header shows "Pieslēgties" or the user name with "Iziet", and a small counter under the introduction shows how many photos are left. When the photos run out, the message offers "Pieslēgties" and "Reģistrēties" and the selected photos are kept, so "Mēģināt vēlreiz" works right after logging in. The admin account **cloudy** has no limit and is the only account that sees the developer panel.
 
 ## Folder layout
 
@@ -21,9 +23,12 @@ LVRA/
   latvian_htr/            the AI (training code, checkpoints).
   web-app/
     src/                  the website (React + TypeScript)
-    server/app.py         Flask server: serves the website and the AI endpoint
-    server/htr_numpy.py   the CRNN model run with numpy
+    server/app.py         Flask server: serves the website, the AI endpoint and the account endpoints
+    server/segmentation.py    splits a photo into line images (numpy + Pillow)
+    server/htr_numpy.py   the CRNN model run with numpy, and the line image preparation
     server/alphabet_table.py  copy of the character tables and CTC decoding from latvian_htr
+    server/accounts.py    accounts (werkzeug password hashes) and the free-use limits
+    server/manage_users.py    command line tool to add, change or delete accounts
     requirements.txt      Python packages for the server (pythonanywhere.com)
     dist/                 the built website ("npm run build"), this is what the server serves
 ```
@@ -40,8 +45,11 @@ The server has its own copies of things the AI side may change. When one of thes
 | `model.py` (layers, pooling sizes) | `forward()` and `check_architecture()` in `server/htr_numpy.py` |
 | `synthetic_data.py` `TARGET_HEIGHT` (now 64) | `TARGET_HEIGHT` in `server/htr_numpy.py` |
 | `infer.py` / `dataset.py` (image preparation, beam width) | `prepare_line()` and `BEAM_WIDTH` in `server/htr_numpy.py` |
+| `dataset.py` `binarize_ink` and the `BW_*` numbers | `binarize_ink()` and `BW_*` in `server/htr_numpy.py` (an exact copy) |
 
-`server/alphabet_table.py` holds two character tables: 137 classes (the current `alphabet.py`, used by `crnn_best_migrated.pt`) and 131 classes (`old_alphabet.py`, used by the older `crnn_best.pt`). The server counts the classes in the checkpoint and picks the matching table, so both checkpoints read the right letters. `x_stride` (2 or 4) is read from the checkpoint as well.
+`server/alphabet_table.py` holds three character tables: 180 classes (the current `alphabet.py`, for the next trained checkpoint), 137 classes (used by `crnn_best_migrated.pt`) and 131 classes (`old_alphabet.py`, used by the older `crnn_best.pt`). The server counts the classes in the checkpoint and picks the matching table. When the checkpoint stores its alphabet fingerprint (`alphabet_hash`, newer checkpoints do), the server also checks that it matches the table. `x_stride` (2 or 4) is read from the checkpoint as well.
+
+**Grey or black-and-white input.** `train.py` stores the image preparation in every new checkpoint (`meta.preprocess`): `"bw"` means `binarize_ink` from `dataset.py`, `"gray"` the older autocontrast and invert. The server reads it and prepares each line the same way. `crnn_best_migrated.pt` stores nothing, so it gets `"gray"`, as it was trained. A new checkpoint trained in `"bw"` mode switches the server to black-and-white by itself; `/api/health` shows which mode is in use.
 
 If the model file no longer fits the server's copy, the server does not return wrong text: recognition fails, users see "Atpazīšana pašlaik nav pieejama", and the error log names the layer or the class count that does not match.
 
@@ -80,14 +88,24 @@ For development with automatic reload, keep `python server/app.py` running and s
 
 ### Developer panel
 
-Add `?dev=1` to the address, for example http://localhost:5173/?dev=1. A panel appears at the bottom of the page where you can:
+Log in as the admin account **cloudy** and add `?dev=1` to the address, for example http://localhost:5173/?dev=1. For any other visitor `?dev=1` does nothing. A panel appears at the bottom of the page where you can:
 
 - switch between the **real AI server** and the **mock** (sample text, no server needed),
 - choose a mock scenario (success, no handwriting found, poor quality, image rejected, service unavailable, never answers, unexpected error) and the simulated delay,
 - shorten the timeout to see the timeout message quickly,
-- see the **last request**: every line PNG the browser cut out, the `labels.csv` that was sent and the one that came back. Use this to check the line splitting.
+- see the **last request**: every line image the server cut out, next to the text the AI read from it. Use this to check the line splitting. Only the admin account gets the line images from the server.
 
-The panel is a developer tool.
+The panel is a developer tool. The admin account has no photo limit, and the mock never counts.
+
+### Accounts on your computer
+
+The accounts live outside the project in `~/lvra_data` (on Windows `%USERPROFILE%\lvra_data`). Create the admin account once, from the `web-app` folder:
+
+```
+python server/manage_users.py add cloudy
+```
+
+It asks for the password twice (hidden). Other commands: `password <name>` (new password), `delete <name>` (deletes the account and its photo count, for example after a deletion request by email) and `list`.
 
 ## Deploying on PythonAnywhere (EU)
 
@@ -102,7 +120,8 @@ In the `web-app` folder: `npm run build`. This creates `web-app/dist`.
 Sign in at https://eu.pythonanywhere.com. In the **Files** tab create `/home/user.name/LVRA` and upload into it:
 
 ```
-/home/user.name/LVRA/web-app/server/        app.py, htr_numpy.py, alphabet_table.py
+/home/user.name/LVRA/web-app/server/        app.py, segmentation.py, htr_numpy.py, alphabet_table.py,
+                                            accounts.py, manage_users.py
 /home/user.name/LVRA/web-app/dist/          everything from dist (index.html, favicon.svg, assets/)
 /home/user.name/LVRA/web-app/requirements.txt
 /home/user.name/LVRA/latvian_htr/checkpoints_v2/crnn_best_migrated.pt
@@ -119,6 +138,13 @@ pip3.10 install --user -r ~/LVRA/web-app/requirements.txt
 ```
 
 Flask, numpy and Pillow are usually already installed there; the command then just confirms them.
+
+Then create the admin account (it asks for the password twice):
+
+```
+cd ~/LVRA/web-app
+python3.10 server/manage_users.py add cloudy
+```
 
 ### 4. Create the web app
 
@@ -149,14 +175,15 @@ On the Web tab switch on **Force HTTPS** (copying to the clipboard needs HTTPS),
 
 ### 7. Check
 
-- https://user.name.eu.pythonanywhere.com/api/health should show `true` for `website_built` and `checkpoint_found`. `model_loaded` turns `true` after the first recognition.
+- https://user.name.eu.pythonanywhere.com/api/health should show `true` for `website_built` and `checkpoint_found`. `model_loaded` turns `true` after the first recognition, and `preprocess` then shows `gray` or `bw`.
 - https://user.name.eu.pythonanywhere.com shows the app.
 - If something fails, the Web tab has an **Error log** link.
 
 ### Updating
 
 - Website changed: `npm run build`, upload the new `dist` folder (replace the old one), press **Reload**.
-- New model: the simplest way is to upload the new weights into `latvian_htr/checkpoints_v2/` under the name `crnn_best_migrated.pt` (replacing the old file) and press **Reload**. To use a file with another name, add an `LVRA_CHECKPOINT` line to the WSGI file, written like the `LVRA_DATA_DIR` line, with the full path of the new file. If `alphabet.py`, `model.py`, `TARGET_HEIGHT` or the image preparation changed, update the server first (see "Keep the server in sync with latvian_htr").
+- Server code changed: upload the changed files from `server/`, press **Reload**. The accounts and counts in `~/lvra_data` stay as they are.
+- New model: the simplest way is to upload the new weights into `latvian_htr/checkpoints_v2/` under the name `crnn_best_migrated.pt` (replacing the old file) and press **Reload**. The grey or black-and-white preparation and the character table follow the checkpoint by themselves. To use a file with another name, add an `LVRA_CHECKPOINT` line to the WSGI file, written like the `LVRA_DATA_DIR` line, with the full path of the new file. If `alphabet.py`, `model.py`, `TARGET_HEIGHT` or the image preparation changed, update the server first (see "Keep the server in sync with latvian_htr").
 
 ## Server API
 
@@ -164,17 +191,30 @@ On the Web tab switch on **Force HTTPS** (copying to the clipboard needs HTTPS),
 
 | Field | Content |
 |---|---|
-| `labels` | `labels.csv`, header `filename,text`, text column empty |
-| `images` | one PNG per line, named `0001.png`, `0002.png`, ... |
+| `image` | the photo (JPEG or PNG), rotated and scaled by the browser to fit 1920 x 1080 |
 | `training_consent` | `true` or `false` |
+| `dev` | `1` from the developer panel; only the admin account gets the line images back |
 
-Answer `200`: `text/csv`, the same `labels.csv` with the text filled in (crossed-out word marks `¤` removed). Errors: JSON `{"error": "<code>"}` with `INVALID_IMAGE` (400/413), `NO_TEXT_FOUND` (400) or `SERVICE_UNAVAILABLE` (503). The web app shows each code as a Latvian message.
+Answer `200`: JSON `{"lines": ["first line", ...], "remaining": 2}` (crossed-out word marks `¤` removed; `remaining` is `null` for the admin). For the admin with `dev=1` also `"crops"`: the line images as PNG data URLs. Errors: JSON `{"error": "<code>"}` with `INVALID_IMAGE` (400/413), `NO_TEXT_FOUND` (422), `POOR_QUALITY` (422, more than 100 lines), `LIMIT_REACHED` (429, no free photos left) or `SERVICE_UNAVAILABLE` (503). The web app shows each code as a Latvian message. A photo is counted only after it was recognised.
 
-Limits: 100 lines, 16 MB per request, line images up to 4000 x 1000 px.
+Limits: 16 MB per request, photos up to 4000 px on the long side (larger ones are refused; anything above 1920 x 1080 is scaled down).
 
-`GET /api/health`: JSON with `website_built`, `checkpoint_found`, `model_loaded`.
+Accounts (JSON in and out, login kept in a signed cookie for 30 days):
 
-Settings (environment variables, all optional): `LVRA_HTR_DIR` (folder of the AI code, default `../latvian_htr`), `LVRA_CHECKPOINT` (default `checkpoints_v2/crnn_best_migrated.pt` in `LVRA_HTR_DIR`), `LVRA_DATA_DIR` (default `~/lvra_data/real_dataset`).
+| Request | Body | Answer |
+|---|---|---|
+| `GET /api/me` | | `{"user", "admin", "remaining", "limit", "period"}` |
+| `POST /api/register` | `{"username", "password"}` | the same as `/api/me`, logged in; or `BAD_USERNAME`, `BAD_PASSWORD` (400), `USERNAME_TAKEN` (409) |
+| `POST /api/login` | `{"username", "password"}` | the same as `/api/me`; or `BAD_LOGIN` (401), `TOO_MANY_ATTEMPTS` (429, 10 wrong passwords in 15 minutes) |
+| `POST /api/logout` | | the same as `/api/me`, logged out |
+
+User names: 4 to 20 characters, English letters and digits, not case sensitive ("Anna" = "anna"). "cloudy" cannot be registered on the website. Passwords: at least 8 characters with at least one digit and one special symbol. POST requests from other websites are refused (`FORBIDDEN`, 403).
+
+`GET /api/health`: JSON with `website_built`, `checkpoint_found`, `model_loaded`, `preprocess`.
+
+Settings (environment variables, all optional): `LVRA_HTR_DIR` (folder of the AI code, default `../latvian_htr`), `LVRA_CHECKPOINT` (default `checkpoints_v2/crnn_best_migrated.pt` in `LVRA_HTR_DIR`), `LVRA_DATA_DIR` (default `~/lvra_data/real_dataset`), `LVRA_STATE_DIR` (accounts and counts, default `~/lvra_data`), `LVRA_SECRET_KEY` (signs the login cookie; by default a random key is made once and kept in `~/lvra_data/secret_key`).
+
+Files in `~/lvra_data` (never inside the project, so never on GitHub): `users.json` (user name and werkzeug password hash), `usage.json` (photos used per account and per random browser id), `secret_key`.
 
 ## Training data
 
@@ -188,20 +228,21 @@ real_dataset/
 
 This is the format `latvian_htr/train.py --real-data` reads. The `text` column holds the **AI's guess** (crossed-out word marks `¤` kept). The Slepie team checks the images and corrects the text before training. Download the folder from the Files tab (or zip it in a Bash console: `cd ~/lvra_data && zip -r real_dataset.zip real_dataset`).
 
-With `training_consent=false` nothing is written to disk.
+The photo itself is never saved, and the saved lines are not linked to any account. With `training_consent=false` nothing from the photo is written to disk.
 
 ## Architecture
 
 ```
 User interface          src/App.tsx, src/components/*
                         (short Latvian texts in src/i18n/lv.ts,
-                         terms in TermsDialog.tsx, privacy notice in PrivacyNotice.tsx)
+                         terms in TermsDialog.tsx, privacy notice in PrivacyNotice.tsx,
+                         login and sign-up in AuthDialog.tsx)
+Look                    src/styles.css (dark theme), logo font Caveat (@fontsource/caveat, bundled)
 Consent                 src/consent/consentStorage.ts (browser localStorage, versioned)
+Accounts                src/account/account.ts (API calls, rules), src/account/useAccount.ts
 Screen state            src/app/appState.ts, src/app/useLvraApp.ts
-Image handling          src/image/imageProcessing.ts, src/image/imageSize.ts
-Line splitting          src/image/lineSegmentation.ts
-labels.csv              src/recognition/labelsCsv.ts
-Recognition entry       src/recognition/recognizeHandwriting.ts (CSV, timeout, cancel)
+Image handling          src/image/imageProcessing.ts (rotate, scale, JPEG), src/image/imageSize.ts
+Recognition entry       src/recognition/recognizeHandwriting.ts (timeout, cancel)
 Recognition service     src/recognition/types.ts (interface)
                         src/recognition/serverRecognitionService.ts (the real AI)
                         src/recognition/mockRecognitionService.ts (sample text)
@@ -209,22 +250,32 @@ Recognition service     src/recognition/types.ts (interface)
 Recognised text         src/recognition/segments.ts (uncertain word highlighting, switched off)
 Editing and copying     src/editor/editorDom.ts, src/components/ResultEditor.tsx,
                         src/components/ResultTabs.tsx, src/utils/clipboard.ts
-Server                  server/app.py, server/htr_numpy.py, server/alphabet_table.py
+Server                  server/app.py (routes), server/segmentation.py (line splitting),
+                        server/htr_numpy.py (model), server/alphabet_table.py,
+                        server/accounts.py (accounts, limits), server/manage_users.py
 ```
 
 Errors from every layer use one set of codes (`src/recognition/errors.ts`). The UI turns each code into a plain Latvian message, so no technical error text reaches the user.
 
-Fixed product values are in `src/config/config.ts`: backend (`server` or `mock`), 60 s timeout per photo, uncertain word highlighting (off, because the AI returns only text per line), 1920 x 1080 limit, 50 MB for all photos together, 100 lines, terms version, privacy contact email.
+Fixed product values are in `src/config/config.ts`: backend (`server` or `mock`), 60 s timeout per photo, uncertain word highlighting (off, because the AI returns only text per line), 1920 x 1080 limit, 50 MB for all photos together, account rules, terms version, privacy contact email. The photo limits (3, 5 per day) are in `server/accounts.py`.
 
 ## Line splitting
 
-`src/image/lineSegmentation.ts` splits each photo into line images in the browser:
+`server/segmentation.py` splits each photo into line images on the server, with numpy and Pillow only. It is the algorithm that used to run in the browser, moved to Python, with three fixes:
 
 1. **Lighting:** evens out the lighting, so paper becomes white and shadows disappear.
 2. **Ink shapes:** marks the ink and finds the separate ink shapes. Shapes that are not writing are thrown away: anything touching the left or right edge of the photo (table, neighbouring page, fingers), large shapes at the top or bottom edge, a finger coming in from below, page outlines, long printed or ruled lines and filled patches.
 3. **Straightening:** measures how much the writing is tilted (up to 12 degrees either way) and straightens the photo, so the lines run level. The line images are cut from the straightened photo.
 4. **Grouping:** groups the shapes into lines. Two shapes belong to the same line when they sit side by side at about the same height; shapes stacked above each other are never joined. Parts of one line with a wide gap between words are joined when they meet at the same height.
 5. **Small marks:** Latvian diacritics, dots and commas, and loose pieces of faint letters, go to the nearest line, preferring the line below them. A tall shape that reaches into two lines is cut between them.
-6. **Cutting out:** cuts out each line with a margin. Only the ink of that line is drawn; parts of the lines above and below that fall inside the rectangle are painted white, so every image holds exactly one line.
+6. **Cutting out:** cuts out each line with a margin. The ink of the lines above and below that falls inside the rectangle is painted white, so every image holds exactly one line.
 
-Tested on photos of a lined notebook and plain paper, also tilted by up to 6 degrees and with lines squeezed closer together. Very strongly curved lines, or lines whose letters touch along a long stretch, can still come out split or partly wrong. Text from a neighbouring page that is fully inside the photo (not touching its edge) can end up in the line images.
+The fixes, for letters that came out **white** (vanished into the background) in the browser version:
+
+- The "filled patch" rule threw away short letters written with a thick pen (n, m, u, a), because they fill most of their box. A shape now has to be clearly bigger than a letter and almost solid to count as a patch.
+- Step 6 kept only the ink it had detected and painted everything else white, so faint strokes and light pen disappeared. Now each line keeps its own ink with a wider soft edge, faint letter-sized marks inside its letter band, and letter-sized shapes that step 2 threw away but that sit right inside the line. Only other lines' ink and real non-writing are removed.
+- A word written much lighter than the rest no longer splits its line in two: two parts of a line are joined across a wide gap when the gap is filled with faint writing.
+
+The crop is greyscale (paper white, ink dark). `prepare_line()` in `server/htr_numpy.py` then makes the network input the checkpoint expects: grey (autocontrast) or black-and-white (`binarize_ink`). The line images saved for training are these greyscale crops.
+
+A photo of about 1440 x 1080 takes about 0.1 to 0.4 s to split and about 0.5 s per line to read on a desktop computer; PythonAnywhere is slower. Tested on generated pages with ruled lines, uneven light, tilts up to 5 degrees, a faint word and thick-pen letters. Very strongly curved lines, or lines whose letters touch along a long stretch, can still come out split or partly wrong. Text from a neighbouring page that is fully inside the photo (not touching its edge) can end up in the line images.
