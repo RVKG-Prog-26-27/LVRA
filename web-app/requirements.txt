@@ -1,4 +1,5 @@
 Flask>=2.3
 numpy>=1.24
 Pillow>=9.5
+onnxruntime>=1.16
 tzdata; sys_platform == "win32"

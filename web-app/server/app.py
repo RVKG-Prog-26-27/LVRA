@@ -15,8 +15,9 @@ POST /api/recognize, multipart/form-data:
   training_consent  "true" or "false"
   dev               "1" from the developer panel (?dev=1); only the admin gets
                     the line images back
-The server splits the photo into lines (segmentation.py), reads every line
-with the model (htr_numpy.py) and answers 200 with JSON
+The server splits the photo into lines (segmentation.py, which finds the
+lines with the detector network in line_detector.py), reads every line with
+the model (htr_numpy.py) and answers 200 with JSON
   {"lines": ["first line", "second line", ...], "remaining": 2}
 ("remaining" = photos left, null = no limit; crossed-out word marks removed),
 or an error as JSON {"error": "<code>"} with a code the web app knows:
@@ -43,6 +44,8 @@ Settings (environment variables, all optional):
   LVRA_DATA_DIR     where training data is kept, default: ~/lvra_data/real_dataset
                     (on PythonAnywhere: /home/user.name/lvra_data/real_dataset)
   LVRA_STATE_DIR    accounts and counts, default: ~/lvra_data
+  LVRA_DETECTOR     line detector model, default: models/PP-OCRv6_det_small.onnx next to this file
+  LVRA_DETECTOR_THREADS  CPU threads for the line detector, default: 2
 """
 
 import base64
@@ -61,6 +64,7 @@ from PIL import Image, ImageOps
 import accounts
 from alphabet_table import strip_struck
 from htr_numpy import Recognizer
+from line_detector import LineDetector
 from segmentation import crop_to_image, split_into_lines
 
 try:
@@ -116,6 +120,7 @@ app.config.update(
 )
 
 recognizer = Recognizer(CHECKPOINT)
+detector = LineDetector()
 _failed_logins = {}  # user name -> times of recent wrong passwords (this process only)
 
 
@@ -252,6 +257,8 @@ def health():
             "website_built": os.path.isfile(os.path.join(DIST_DIR, "index.html")),
             "checkpoint_found": os.path.isfile(CHECKPOINT),
             "model_loaded": recognizer.loaded,
+            "detector_found": detector.found,
+            "detector_loaded": detector.loaded,
             "preprocess": recognizer.preprocess if recognizer.loaded else None,
         }
     )
@@ -295,7 +302,10 @@ def recognize():
         return error("INVALID_IMAGE", 400)
 
     try:
-        crops = split_into_lines(photo)
+        crops = split_into_lines(photo, detector)
+    except FileNotFoundError:
+        app.logger.exception("Line detector model missing")
+        return error("SERVICE_UNAVAILABLE", 503)
     except Exception:
         app.logger.exception("Line splitting failed")
         return error("SERVICE_UNAVAILABLE", 503)

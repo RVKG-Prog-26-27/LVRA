@@ -1,9 +1,11 @@
 """
 Splits a photo of handwriting into one image per text line, on the server.
 
-This is the line splitter that used to run in the browser
+It started as the line splitter that ran in the browser
 (web-app/src/image/lineSegmentation.ts), moved to Python with numpy and
-Pillow only (no OpenCV, no SciPy: the free PythonAnywhere disk is small).
+Pillow (no OpenCV, no SciPy: the free PythonAnywhere disk is small). The
+lines themselves are now found by a small neural network run with
+onnxruntime (line_detector.py).
 
 How it works:
 
@@ -16,12 +18,21 @@ How it works:
     edge, page outlines, long printed or ruled lines, filled patches.
  3b. Measure how much the writing is tilted (up to 12 degrees either way)
     and straighten the photo, so the lines run level.
- 4. Group the shapes into lines. Two shapes belong to the same line when
-    they sit side by side at about the same height. Shapes stacked above
-    each other are never joined, so two lines cannot run into each other.
- 5. Add the small marks (Latvian diacritics such as ā, š, ģ, ķ, ļ, ņ, dots,
-    commas) to the nearest line. A very tall shape that reaches into two
-    lines (a long descender touching the line below) is cut between them.
+ 4. Find the lines with a small neural network (line_detector.py, the
+    PaddleOCR text detector). It marks a thin band through the middle of
+    every text line. Each ink shape goes to the band it touches. Parts of one
+    line found as separate bands (a wide gap between words) are joined when
+    they lie at the same height.
+ 5. Add the shapes that touch no band (Latvian diacritics such as ā, š, ģ,
+    ķ, ļ, ņ, dots, commas) to the nearest line, preferring the line below
+    them. A tall shape that reaches into two bands (a long descender
+    touching the line below) is cut between them.
+
+Before the network, steps 4 and 5 grouped the shapes by rules alone. On
+real handwriting that turned diacritics floating above a line (the hacek
+of Š, the macron of ā) into "lines" of their own and took them away from
+their letters. The network knows where the lines are, so a mark between
+two lines can only go to one of them.
  6. Cut out each line with a margin. The ink of the lines above and below
     that falls inside the rectangle is painted white, so every image holds
     exactly one line.
@@ -357,170 +368,232 @@ def _same_line(sh, a, b, max_gap):
     return overlap >= 0.5 * lo and abs(sh.cy(a) - sh.cy(b)) <= 0.5 * hi
 
 
-def group_into_lines(sh, lh, faint_gap=None):
+def _band_boxes(band_labels, count):
+    """Left, right, top and bottom of every detector band (index = label - 1)."""
+    ys, xs = np.nonzero(band_labels)
+    lab = band_labels[ys, xs] - 1
+    x0 = np.full(count, np.iinfo(np.int64).max, dtype=np.int64)
+    y0 = x0.copy()
+    x1 = np.full(count, -1, dtype=np.int64)
+    y1 = x1.copy()
+    np.minimum.at(x0, lab, xs)
+    np.maximum.at(x1, lab, xs)
+    np.minimum.at(y0, lab, ys)
+    np.maximum.at(y1, lab, ys)
+    return x0, x1, y0, y1
+
+
+def group_by_bands(sh, lh, labels, band_labels, band_count):
     """
-    Steps 4 and 5: groups the kept shapes into lines, top line first.
-    faint_gap(a, b): optional check whether the gap between two line parts is
-    filled with faint ink (a word written lighter than the rest); then the
-    parts may be joined across a wider gap.
+    Steps 4 and 5: the network's bands decide the lines, the ink shapes are given to them.
+
+      * A shape that touches one band belongs to that line.
+      * A tall shape that reaches into bands at different heights (a long
+        descender touching the next line) is cut between them.
+      * Parts of one line that the network found as separate bands (a wide
+        gap between words) are joined when they lie at the same height.
+      * Shapes that touch no band (diacritics, dots, commas, a faint stroke)
+        go to the nearest line, preferring the line below them.
+      * Bigger shapes that touch no band and are not near any line (a word the
+        network missed) form lines of their own.
+    Returns the lines, top line first.
     """
-    max_gap = lh * 2.5
     kept = [i for i in range(len(sh)) if sh.keep[i]]
+    if band_count == 0 or not kept:
+        return []
 
-    def is_small(i):
-        return sh.h(i) < lh * 0.5 and sh.w(i) < lh
+    # How many pixels of every shape lie inside every band.
+    inside = (labels > 0) & (band_labels > 0)
+    pairs = (labels[inside].astype(np.int64) - 1) * band_count + (band_labels[inside].astype(np.int64) - 1)
+    counts = np.bincount(pairs, minlength=len(sh) * band_count).reshape(len(sh), band_count)
+    bx0, bx1, by0, by1 = _band_boxes(band_labels, band_count)
+    band_mid = (by0 + by1) / 2
 
-    def is_tall(i):
-        return sh.h(i) > lh * 2.2
-
-    small = [i for i in kept if is_small(i)]
-    tall = [i for i in kept if not is_small(i) and is_tall(i)]
-    regular = [i for i in kept if not is_small(i) and not is_tall(i)]
-
-    def cluster(members):
-        parent = list(range(len(members)))
-
-        def find(i):
-            while parent[i] != i:
-                parent[i] = parent[parent[i]]
-                i = parent[i]
-            return i
-
-        order = sorted(range(len(members)), key=lambda k: sh.x0[members[k]])
-        for p in range(len(order)):
-            a = members[order[p]]
-            for q in range(p + 1, len(order)):
-                b = members[order[q]]
-                if sh.x0[b] - sh.x1[a] > max_gap:
-                    break
-                if _same_line(sh, a, b, max_gap):
-                    parent[find(order[p])] = find(order[q])
-        groups = {}
-        for k, m in enumerate(members):
-            groups.setdefault(find(k), []).append(m)
-        return list(groups.values())
-
-    lines = [Line(m, sh) for m in cluster(regular)]
-
-    # Tall shapes (big capitals, long loops, a descender touching the next line).
-    orphan_tall = []
-    for i in tall:
-        near = [
-            l for l in lines
-            if sh.y0[i] <= l.mid <= sh.y1[i] and sh.x1[i] >= l.x0 - max_gap and sh.x0[i] <= l.x1 + max_gap
-        ]
-        if not near:
-            orphan_tall.append(i)
+    members = {}
+    split_between = []   # (shape, [bands])
+    loose = []
+    for i in kept:
+        c = counts[i]
+        total = int(c.sum())
+        if total == 0:
+            loose.append(i)
             continue
-        first = near[0]
-        for other in near[1:]:
-            if _band_overlap(first, other) < 0.6:
-                continue
-            first.shapes.extend(other.shapes)
-            first.split.extend(k for k in other.split if k not in first.split)
-            lines = [l for l in lines if l is not other]
-            first.update(sh)
-        reached = [l for l in near if any(l is m for m in lines)]
-        if len(reached) == 1:
-            reached[0].shapes.append(i)
+        strong = [int(b) for b in np.flatnonzero(c >= max(1, 0.2 * total))] or [int(np.argmax(c))]
+        mids = band_mid[strong]
+        if len(strong) > 1 and mids.max() - mids.min() > lh:
+            split_between.append((i, strong))
         else:
-            for l in reached:
-                l.split.append(i)  # reaches into stacked lines: cut between them
-    lines.extend(Line(m, sh) for m in cluster(orphan_tall))
+            members.setdefault(int(np.argmax(c)), []).append(i)
+
+    line_of_band = {b: Line(m, sh) for b, m in members.items()}
+    for i, bands in split_between:
+        owners = [line_of_band[b] for b in bands if b in line_of_band]
+        if len(owners) >= 2:
+            for l in owners:
+                l.split.append(i)
+        else:
+            best = max(bands, key=lambda b: counts[i][b])
+            if best in line_of_band:
+                line_of_band[best].shapes.append(i)
+            else:
+                line_of_band[best] = Line([i], sh)
+    lines = list(line_of_band.values())
     for l in lines:
         l.update(sh)
 
-    def line_end(line, side):
-        letters = [i for i in line.shapes if sh.h(i) >= lh * 0.5] or list(line.shapes)
-        if side == "right":
-            letters.sort(key=lambda i: -sh.x1[i])
-        else:
-            letters.sort(key=lambda i: sh.x0[i])
-        end = letters[:3]
-        return _median([sh.cy(i) for i in end]), _median([sh.h(i) for i in end])
-
-    def join_parts():
-        nonlocal lines
+    # Parts of one line found as separate bands: join them when they lie at the same height.
+    changed = True
+    while changed:
+        changed = False
         lines.sort(key=lambda l: l.x0)
-        changed = True
-        while changed:
-            changed = False
-            for p in range(len(lines)):
-                for q in range(len(lines)):
-                    if p == q:
-                        continue
-                    a, b = lines[p], lines[q]
-                    if b.x1 <= a.x1:
-                        continue
-                    end_mid, end_size = line_end(a, "right")
-                    start_mid, start_size = line_end(b, "left")
-                    size = max(lh, end_size, start_size)
-                    gap = b.x0 - a.x1
-                    if gap < -size or gap > size * 16:
-                        continue
-                    if gap > size * 8 and not (faint_gap and faint_gap(a, b)):
-                        continue
-                    step = abs(end_mid - start_mid)
-                    if step > size * 0.6 and not (gap <= size * 2.5 and step <= size * 0.9):
-                        continue
-                    lo_top, hi_bottom = min(a.top, b.top), max(a.bottom, b.bottom)
-                    if any(
-                        c is not a and c is not b and c.x0 >= a.x1 and c.x1 <= b.x0 and lo_top <= c.mid <= hi_bottom
-                        for c in lines
-                    ):
-                        continue
-                    a.shapes.extend(b.shapes)
-                    a.split.extend(k for k in b.split if k not in a.split)
-                    a.update(sh)
-                    del lines[q]
-                    changed = True
-                    break
-                if changed:
-                    break
+        for p in range(len(lines)):
+            a = lines[p]
+            for q in range(p + 1, len(lines)):
+                b = lines[q]
+                if _band_overlap(a, b) < 0.5:
+                    continue
+                if min(a.x1, b.x1) - max(a.x0, b.x0) > 0.5 * min(a.x1 - a.x0, b.x1 - b.x0):
+                    continue  # mostly above each other: two different lines
+                left, right = (a, b) if a.x0 <= b.x0 else (b, a)
+                lo_top, hi_bottom = min(a.top, b.top), max(a.bottom, b.bottom)
+                if any(
+                    c is not a and c is not b and c.x0 >= left.x1 and c.x1 <= right.x0 and lo_top <= c.mid <= hi_bottom
+                    for c in lines
+                ):
+                    continue
+                a.shapes.extend(b.shapes)
+                a.split.extend(k for k in b.split if k not in a.split)
+                a.update(sh)
+                del lines[q]
+                changed = True
+                break
+            if changed:
+                break
 
-    join_parts()
-
-    def ink_of(l):
-        return int(sum(int(sh.area[i]) for i in l.shapes))
-
-    def home_for(i, others, limit=None):
-        limit = lh * 1.2 if limit is None else limit
+    def home_for(i, limit, limit_above=None):
+        """The nearest line for shape i. limit_above: allowed distance when the shape is above the line
+        (a hacek or macron can float high over its letter)."""
         best, best_d = None, math.inf
         cx, cy = sh.cx(i), sh.cy(i)
-        for l in others:
+        for l in lines:
             if cx < l.x0 - lh * 2 or cx > l.x1 + lh * 2:
                 continue
-            if _distance_to_band(l, cy) > limit:
+            allowed = limit_above if (limit_above is not None and cy < l.top) else limit
+            if _distance_to_band(l, cy) > allowed:
                 continue
             d = _preference_to_band(l, cy)
             if d < best_d:
                 best_d, best = d, l
         return best
 
-    # Pieces too small to be a line of their own go to the nearest line.
-    piece_limit = _median([ink_of(l) for l in lines]) * 0.2
-    pieces = [l for l in lines if ink_of(l) < piece_limit and not l.split]
-    for piece in pieces:
-        others = [l for l in lines if l is not piece and not any(l is p for p in pieces)]
-        homes = [home_for(i, others) for i in piece.shapes]
-        if any(h is None for h in homes):
-            continue
-        for i, home in zip(piece.shapes, homes):
-            home.shapes.append(i)
-        lines = [l for l in lines if l is not piece]
-    for l in lines:
-        l.update(sh)
+    def is_small(i):
+        # Handwritten diacritics are often bigger than printed ones: up to 0.8 of the letter height.
+        return sh.h(i) < lh * 0.8 and sh.w(i) < lh * 1.5
 
-    # Step 5: small marks go to the line whose letter band is closest.
-    for i in small:
-        home = home_for(i, lines, lh * 1.5)
+    # The letters already in lines, for finding the letter a mark belongs to.
+    letter_ids, letter_line = [], []
+    for l in lines:
+        for j in l.shapes:
+            if not is_small(j):
+                letter_ids.append(j)
+                letter_line.append(l)
+    letter_ids = np.array(letter_ids, dtype=np.int64)
+
+    def letter_home(i):
+        """
+        The line of the letter that mark i sits right over or under: the nearest letter that overlaps it
+        sideways. A hacek or macron goes with the letter below it, a cedilla (ķ, ļ, ņ) with the letter
+        above it, even when the lines are packed so tightly that the mark is closer to the other line.
+        """
+        if len(letter_ids) == 0:
+            return None, math.inf
+        tol = lh * 0.15
+        overlap = (sh.x0[letter_ids] <= sh.x1[i] + tol) & (sh.x1[letter_ids] >= sh.x0[i] - tol)
+        if not overlap.any():
+            return None, math.inf
+        cand = letter_ids[overlap]
+        gap_above = sh.y0[cand] - sh.y1[i]          # mark above the letter
+        gap_below = sh.y0[i] - sh.y1[cand]          # mark below the letter
+        gap = np.where(gap_above >= 0, gap_above, np.where(gap_below >= 0, gap_below, 0))
+        ok = np.where(gap_above >= 0, gap_above <= lh * 2.2, gap <= lh * 1.2)
+        if not ok.any():
+            return None, math.inf
+        best = np.flatnonzero(ok)[np.argmin(gap[ok])]
+        return letter_line[np.flatnonzero(overlap)[best]], float(gap[best])
+
+    def band_home(i):
+        """The line whose letter band is nearest to mark i (periods and commas sit on the baseline)."""
+        best, best_d = None, math.inf
+        for l in lines:
+            if l.x0 - lh <= sh.cx(i) <= l.x1 + lh * 2:
+                d = _distance_to_band(l, sh.cy(i))
+                if d < best_d:
+                    best_d, best = d, l
+        return best, best_d
+
+    def mark_home(i):
+        """
+        A small mark goes to whichever is closer: the letter right over or under it (diacritics), or the
+        letter band of a line (a period or comma after the last letter, which has no letter under it).
+        """
+        by_letter, letter_gap = letter_home(i)
+        by_band, band_d = band_home(i)
+        if by_letter is not None and (by_band is None or letter_gap < band_d):
+            return by_letter
+        if by_band is not None and band_d <= lh * 0.6:
+            return by_band
+        return home_for(i, lh * 1.5, lh * 2.2)
+
+    # Loose shapes: small marks first (punctuation, diacritics, dots), then bigger ones.
+    orphans = []
+    for i in sorted(loose, key=lambda k: not is_small(k)):
+        if is_small(i):
+            home = mark_home(i)
+        else:
+            home = home_for(i, lh * 1.2)
         if home is not None:
             home.shapes.append(i)
+        elif not is_small(i):
+            orphans.append(i)
     for l in lines:
         l.update(sh)
-    join_parts()
 
-    # Drop lines that are only a few specks; then sort top to bottom.
+    # A word the network missed: its shapes form a line of their own.
+    if orphans:
+        parent = list(range(len(orphans)))
+
+        def find(k):
+            while parent[k] != k:
+                parent[k] = parent[parent[k]]
+                k = parent[k]
+            return k
+
+        max_gap = lh * 2.5
+        order = sorted(range(len(orphans)), key=lambda k: sh.x0[orphans[k]])
+        for p in range(len(order)):
+            a = orphans[order[p]]
+            for q in range(p + 1, len(order)):
+                b = orphans[order[q]]
+                if sh.x0[b] - sh.x1[a] > max_gap:
+                    break
+                if _same_line(sh, a, b, max_gap):
+                    parent[find(order[p])] = find(order[q])
+        groups = {}
+        for k, m in enumerate(orphans):
+            groups.setdefault(find(k), []).append(m)
+        lines.extend(Line(m, sh) for m in groups.values())
+
+    return _finish_lines(lines, sh, lh)
+
+
+def _finish_lines(lines, sh, lh):
+    """Drops lines that are only a few specks, then sorts top to bottom (same height: left to right)."""
+    if not lines:
+        return []
+
+    def ink_of(l):
+        return int(sum(int(sh.area[i]) for i in l.shapes))
+
     typical = _median([ink_of(l) for l in lines])
     kept_lines = []
     for l in lines:
@@ -596,10 +669,11 @@ def _letter_like_parts(mask, band_top, band_bottom, lh, blocked):
     return lut[labels]
 
 
-def split_into_lines(img):
+def split_into_lines(img, detector):
     """
     The whole splitter: Pillow image in, list of line crops out, top line
     first. Each crop is a uint8 greyscale array (255 = paper, 0 = black ink).
+    detector: a line_detector.LineDetector (the network that finds the lines).
     """
     raw = normalize_lighting(to_gray(img))
     height, width = raw.shape
@@ -618,18 +692,9 @@ def split_into_lines(img):
         height, width = raw.shape
         labels, shapes = find_shapes(cleaned < t)
         lh = drop_non_text(shapes, width, height, check_edges=False)
-    faint_ink = (raw < weak_t) & ~(cleaned < t)
-
-    def faint_gap(a, b):
-        """True when the gap between two parts of a line is mostly faint writing, not empty paper."""
-        gx0, gx1 = a.x1 + 1, b.x0
-        top, bottom = int(min(a.top, b.top)), int(max(a.bottom, b.bottom)) + 1
-        if gx1 - gx0 < 1 or bottom <= top:
-            return False
-        cols = faint_ink[top:bottom, gx0:gx1].any(axis=0)
-        return cols.mean() >= 0.5
-
-    lines = group_into_lines(shapes, lh, faint_gap)
+    # Step 4: the network finds where the lines are, on the cleaned and straightened page.
+    band_labels, bands = find_shapes(detector.text_map(cleaned))
+    lines = group_by_bands(shapes, lh, labels, band_labels, len(bands))
     # Writing that step 3 threw away (a bold letter counted as a "filled patch", for example).
     dropped_ink = (raw < t) & ~(cleaned < t)
 
