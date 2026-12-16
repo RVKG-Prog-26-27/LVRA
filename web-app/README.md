@@ -2,7 +2,7 @@
 
 A responsive web app (phone first) that turns a photo of handwritten Latvian text into digital text the user can read, correct and copy. Made by the Konstantins, team Slepie.
 
-> **Version 0.3 (GOLD).** The web app and the AI run together on PythonAnywhere (EU). The AI is the CRNN model from `../latvian_htr` (`checkpoints_v2/crnn_best_migrated.pt`), run with numpy. New in 0.3: the line splitting runs on the server, user accounts with free-use limits, and a dark design.
+> **Version 0.3 (GOLD).** The web app and the AI run together on PythonAnywhere (EU). The AI is the CRNN model from `../latvian_htr` (`checkpoints_v2/crnn_best_migrated.pt`), run with numpy. New in 0.3: the line splitting runs on the server, user accounts with free-use limits, and a dark design. The lines are found by a small neural network (PaddleOCR text detector, run with onnxruntime).
 
 ## User flow
 
@@ -25,6 +25,8 @@ LVRA/
     src/                  the website (React + TypeScript)
     server/app.py         Flask server: serves the website, the AI endpoint and the account endpoints
     server/segmentation.py    splits a photo into line images (numpy + Pillow)
+    server/line_detector.py   finds where the text lines are (neural network, onnxruntime)
+    server/models/        the line detector model (PP-OCRv6_det_small.onnx, 10 MB) and its license
     server/htr_numpy.py   the CRNN model run with numpy, and the line image preparation
     server/alphabet_table.py  copy of the character tables and CTC decoding from latvian_htr
     server/accounts.py    accounts (werkzeug password hashes) and the free-use limits
@@ -120,8 +122,10 @@ In the `web-app` folder: `npm run build`. This creates `web-app/dist`.
 Sign in at https://eu.pythonanywhere.com. In the **Files** tab create `/home/user.name/LVRA` and upload into it:
 
 ```
-/home/user.name/LVRA/web-app/server/        app.py, segmentation.py, htr_numpy.py, alphabet_table.py,
-                                            accounts.py, manage_users.py
+/home/user.name/LVRA/web-app/server/        app.py, segmentation.py, line_detector.py, htr_numpy.py,
+                                            alphabet_table.py, accounts.py, manage_users.py
+/home/user.name/LVRA/web-app/server/models/ PP-OCRv6_det_small.onnx, MODEL_LICENSE.md,
+                                            LICENSE-Apache-2.0.txt
 /home/user.name/LVRA/web-app/dist/          everything from dist (index.html, favicon.svg, assets/)
 /home/user.name/LVRA/web-app/requirements.txt
 /home/user.name/LVRA/latvian_htr/checkpoints_v2/crnn_best_migrated.pt
@@ -137,7 +141,7 @@ Open a **Bash console** (Consoles tab) and run:
 pip3.10 install --user -r ~/LVRA/web-app/requirements.txt
 ```
 
-Flask, numpy and Pillow are usually already installed there; the command then just confirms them.
+Flask, numpy and Pillow are usually already installed there; the command then just confirms them. It also installs `onnxruntime` (about 17 MB download), which runs the line detector.
 
 Then create the admin account (it asks for the password twice):
 
@@ -175,7 +179,7 @@ On the Web tab switch on **Force HTTPS** (copying to the clipboard needs HTTPS),
 
 ### 7. Check
 
-- https://user.name.eu.pythonanywhere.com/api/health should show `true` for `website_built` and `checkpoint_found`. `model_loaded` turns `true` after the first recognition, and `preprocess` then shows `gray` or `bw`.
+- https://user.name.eu.pythonanywhere.com/api/health should show `true` for `website_built`, `checkpoint_found` and `detector_found`. `model_loaded` and `detector_loaded` turn `true` after the first recognition, and `preprocess` then shows `gray` or `bw`.
 - https://user.name.eu.pythonanywhere.com shows the app.
 - If something fails, the Web tab has an **Error log** link.
 
@@ -210,7 +214,7 @@ Accounts (JSON in and out, login kept in a signed cookie for 30 days):
 
 User names: 4 to 20 characters, English letters and digits, not case sensitive ("Anna" = "anna"). "cloudy" cannot be registered on the website. Passwords: at least 8 characters with at least one digit and one special symbol. POST requests from other websites are refused (`FORBIDDEN`, 403).
 
-`GET /api/health`: JSON with `website_built`, `checkpoint_found`, `model_loaded`, `preprocess`.
+`GET /api/health`: JSON with `website_built`, `checkpoint_found`, `model_loaded`, `preprocess`, `detector_found`, `detector_loaded`.
 
 Settings (environment variables, all optional): `LVRA_HTR_DIR` (folder of the AI code, default `../latvian_htr`), `LVRA_CHECKPOINT` (default `checkpoints_v2/crnn_best_migrated.pt` in `LVRA_HTR_DIR`), `LVRA_DATA_DIR` (default `~/lvra_data/real_dataset`), `LVRA_STATE_DIR` (accounts and counts, default `~/lvra_data`), `LVRA_SECRET_KEY` (signs the login cookie; by default a random key is made once and kept in `~/lvra_data/secret_key`).
 
@@ -251,6 +255,7 @@ Recognised text         src/recognition/segments.ts (uncertain word highlighting
 Editing and copying     src/editor/editorDom.ts, src/components/ResultEditor.tsx,
                         src/components/ResultTabs.tsx, src/utils/clipboard.ts
 Server                  server/app.py (routes), server/segmentation.py (line splitting),
+                        server/line_detector.py (finds the lines),
                         server/htr_numpy.py (model), server/alphabet_table.py,
                         server/accounts.py (accounts, limits), server/manage_users.py
 ```
@@ -261,21 +266,30 @@ Fixed product values are in `src/config/config.ts`: backend (`server` or `mock`)
 
 ## Line splitting
 
-`server/segmentation.py` splits each photo into line images on the server, with numpy and Pillow only. It is the algorithm that used to run in the browser, moved to Python, with three fixes:
+`server/segmentation.py` splits each photo into line images on the server, with numpy and Pillow. Where the lines are is decided by a small neural network (`server/line_detector.py`).
 
 1. **Lighting:** evens out the lighting, so paper becomes white and shadows disappear.
 2. **Ink shapes:** marks the ink and finds the separate ink shapes. Shapes that are not writing are thrown away: anything touching the left or right edge of the photo (table, neighbouring page, fingers), large shapes at the top or bottom edge, a finger coming in from below, page outlines, long printed or ruled lines and filled patches.
 3. **Straightening:** measures how much the writing is tilted (up to 12 degrees either way) and straightens the photo, so the lines run level. The line images are cut from the straightened photo.
-4. **Grouping:** groups the shapes into lines. Two shapes belong to the same line when they sit side by side at about the same height; shapes stacked above each other are never joined. Parts of one line with a wide gap between words are joined when they meet at the same height.
-5. **Small marks:** Latvian diacritics, dots and commas, and loose pieces of faint letters, go to the nearest line, preferring the line below them. A tall shape that reaches into two lines is cut between them.
+4. **Finding the lines:** the line detector looks at the cleaned, straightened page and marks a thin band through the middle of every text line. Every ink shape goes to the band it touches. Parts of one line that came out as separate bands (a wide gap between words) are joined when they lie at the same height. A tall shape that reaches into two bands (a long descender touching the line below) is cut between them.
+5. **Small marks:** shapes that touch no band go to a line too. A diacritic goes with the letter right over or under it (a hacek or macron with the letter below, a cedilla of ķ, ļ, ņ with the letter above), a period or comma with the line whose baseline it sits on. A word the detector missed becomes a line of its own.
 6. **Cutting out:** cuts out each line with a margin. The ink of the lines above and below that falls inside the rectangle is painted white, so every image holds exactly one line.
 
-The fixes, for letters that came out **white** (vanished into the background) in the browser version:
+### The line detector
+
+The detector is PaddleOCR's text detection network PP-OCRv6 det small, as the ONNX file that RapidOCR distributes: about 10 MB, Apache License 2.0 (`server/models/MODEL_LICENSE.md`). It runs with `onnxruntime` on the CPU, no PyTorch. The page is scaled to 1280 pixels on its longer side for the network. The model is loaded on the first recognition. If the model file is missing or cannot be run, the server answers `SERVICE_UNAVAILABLE`; there is no fallback to the old rules.
+
+Why it was added: the old rules grouped the shapes into lines by their position alone. On real handwriting, diacritics floating high over a line (the hacek of Š, the macron of ā) came out as "lines" of their own, and their letters lost them. On the test page "Šis vispār nav mans pirmais rokraksts..." the old rules gave 15 line images for 8 lines; with the detector it is 8, with every diacritic and period in its line.
+
+### Other fixes from the browser version
+
+For letters that came out **white** (vanished into the background) in the browser version:
 
 - The "filled patch" rule threw away short letters written with a thick pen (n, m, u, a), because they fill most of their box. A shape now has to be clearly bigger than a letter and almost solid to count as a patch.
 - Step 6 kept only the ink it had detected and painted everything else white, so faint strokes and light pen disappeared. Now each line keeps its own ink with a wider soft edge, faint letter-sized marks inside its letter band, and letter-sized shapes that step 2 threw away but that sit right inside the line. Only other lines' ink and real non-writing are removed.
-- A word written much lighter than the rest no longer splits its line in two: two parts of a line are joined across a wide gap when the gap is filled with faint writing.
 
 The crop is greyscale (paper white, ink dark). `prepare_line()` in `server/htr_numpy.py` then makes the network input the checkpoint expects: grey (autocontrast) or black-and-white (`binarize_ink`). The line images saved for training are these greyscale crops.
 
-A photo of about 1440 x 1080 takes about 0.1 to 0.4 s to split and about 0.5 s per line to read on a desktop computer; PythonAnywhere is slower. Tested on generated pages with ruled lines, uneven light, tilts up to 5 degrees, a faint word and thick-pen letters. Very strongly curved lines, or lines whose letters touch along a long stretch, can still come out split or partly wrong. Text from a neighbouring page that is fully inside the photo (not touching its edge) can end up in the line images.
+### Speed and limits
+
+A photo of 1920 x 710 takes about 0.8 to 1 s to split on a desktop computer (the detector itself about 0.5 s), plus about 0.5 s per line to read; PythonAnywhere is slower. Tested on a real handwritten page, on generated pages with ruled lines, uneven light, a tilt and a wide gap between words, and on a page with very tightly packed lines. Known limits: when a mark physically touches a letter of the other line (lines packed so tightly that the ink of two lines meets), it stays with the line that has more of the joined ink. Very strongly curved lines can still come out split. Text from a neighbouring page that is fully inside the photo (not touching its edge) can end up in the line images.
