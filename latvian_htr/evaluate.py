@@ -5,6 +5,7 @@ How to run:
     python evaluate.py --checkpoint checkpoints/crnn_best.pt
     python evaluate.py --checkpoint checkpoints/crnn_best.pt --real-data data/real_dataset --synthetic 300
     python evaluate.py --checkpoint checkpoints/crnn_best.pt --beam-width 5      # also CTC beam search (slow)
+    python evaluate.py --checkpoint checkpoints/crnn_best.pt --lm data/lm_char6.json   # beam search + Latvian LM
     python evaluate.py --checkpoint checkpoints/crnn_best.pt --worst 30          # 30 worst lines per set
     python evaluate.py --checkpoint checkpoints/crnn_best.pt --report-dir reports/my_run
     python evaluate.py --checkpoint checkpoints/crnn_best.pt --no-report         # console only
@@ -49,6 +50,7 @@ from alphabet import NUM_CLASSES, alphabet_hash, decode_beam_search, decode_gree
 from dataset import (DEFAULT_REAL_VAL_FRACTION, LineFolderDataset, image_to_tensor, image_to_uint8, split_real,
                      warn_if_preprocess_differs)
 from metrics import cer, edit_distance, wer
+from lm_decode import CharNgramLM, decode_beam_search_lm
 from model import load_model
 from synthetic_data import default_font, load_words, make_sample
 
@@ -73,10 +75,14 @@ def _font(size: int):
 
 
 def evaluate(model, n: int, get, device, rep: Report, slug: str, report_dir: str | None, show: int = 5,
-             title: str = "", beam_width: int = 0, worst: int = 10, worst_by: str = "cer"):
+             title: str = "", beam_width: int = 0, worst: int = 10, worst_by: str = "cer",
+             beam_decode=None):
     """Prints CER / WER / exact matches (greedy decoding; with beam_width > 0 also beam search), a few examples and
     the worst lines, and writes the files described at the top of this file.
-    get(i) -> (PIL line image, correct text, file name or '')."""
+    get(i) -> (PIL line image, correct text, file name or '').
+    beam_decode(log_probs [T, C], beam_width) -> text: the beam decoder (default: plain CTC beam search; main()
+    passes the language-model decoder when --lm is given)."""
+    beam_decode = beam_decode or (lambda lp, w: decode_beam_search(lp, beam_width=w))
     model.eval()
     records = []
     with torch.no_grad():
@@ -84,7 +90,7 @@ def evaluate(model, n: int, get, device, rep: Report, slug: str, report_dir: str
             img, text, name = get(i)
             log_probs = model(image_to_tensor(img).unsqueeze(0).to(device))      # [T, 1, C]
             greedy = decode_greedy(log_probs.argmax(dim=2).squeeze(1).tolist())
-            beam = decode_beam_search(log_probs.squeeze(1), beam_width=beam_width) if beam_width > 0 else None
+            beam = beam_decode(log_probs.squeeze(1), beam_width) if beam_width > 0 else None
             records.append({"img": img, "name": name, "ref": text, "greedy": greedy, "beam": beam})
 
     refs = [r["ref"] for r in records]
@@ -197,6 +203,11 @@ if __name__ == "__main__":
                         help="how many fresh synthetic samples to check (0 = skip)")
     parser.add_argument("--beam-width", type=int, default=0,
                         help="also measure CTC beam search with this width (0 = greedy only; beam search is slow)")
+    parser.add_argument("--lm", type=str, default=None,
+                        help="character language model from build_lm.py: the beam column then uses CTC beam search "
+                             "+ this LM (lm_decode.py). Sets --beam-width to 10 if it is 0")
+    parser.add_argument("--lm-alpha", type=float, default=0.5, help="weight of the language model")
+    parser.add_argument("--lm-beta", type=float, default=1.0, help="bonus per character (against dropped letters)")
     parser.add_argument("--show", type=int, default=5, help="how many examples to print per set")
     parser.add_argument("--worst", type=int, default=10,
                         help="how many of the worst lines to list per set (0 = none)")
@@ -212,6 +223,16 @@ if __name__ == "__main__":
     # load_model understands both checkpoint formats (and x_stride) and checks the alphabet.
     model = load_model(args.checkpoint, NUM_CLASSES, device, alphabet_hash())
     warn_if_preprocess_differs(model.meta, args.checkpoint)
+
+    beam_decode = None
+    if args.lm:
+        lm = CharNgramLM.load(args.lm)
+        args.beam_width = args.beam_width or 10
+        print(f"Language model: {args.lm} (order {lm.order}), alpha={args.lm_alpha}, beta={args.lm_beta}, "
+              f"beam width {args.beam_width}")
+
+        def beam_decode(lp, w):
+            return decode_beam_search_lm(lp, lm, args.lm_alpha, args.lm_beta, w)
 
     report_dir = None
     if not args.no_report:
@@ -230,7 +251,7 @@ if __name__ == "__main__":
                 return img, text, real.samples[k][0]
             evaluate(model, len(chosen), get_real, device, rep, f"real_{args.real_split}", report_dir,
                      show=args.show, beam_width=args.beam_width, worst=args.worst, worst_by=args.worst_by,
-                     title=f"REAL ({args.real_split}, {len(chosen)} of {len(real)} lines)")
+                     beam_decode=beam_decode, title=f"REAL ({args.real_split}, {len(chosen)} of {len(real)} lines)")
         else:
             rep.out(f"No real lines in the '{args.real_split}' part (fraction {args.real_val_fraction}).")
     if args.synthetic > 0:
@@ -240,7 +261,8 @@ if __name__ == "__main__":
             img, text = make_sample(words)
             return img, text, ""
         evaluate(model, args.synthetic, get_synth, device, rep, "synthetic", report_dir, show=args.show,
-                 beam_width=args.beam_width, worst=args.worst, worst_by=args.worst_by, title="SYNTHETIC (fresh)")
+                 beam_width=args.beam_width, worst=args.worst, worst_by=args.worst_by,
+                 beam_decode=beam_decode, title="SYNTHETIC (fresh)")
 
     if report_dir is not None:
         os.makedirs(report_dir, exist_ok=True)

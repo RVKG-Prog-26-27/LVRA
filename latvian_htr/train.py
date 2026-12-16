@@ -64,7 +64,7 @@ from torch.utils.data import ConcatDataset, DataLoader, Subset
 from alphabet import NUM_CLASSES, alphabet_hash, decode_greedy
 from dataset import (BW_BG_SIZE, BW_BLANK_INK, BW_MAX_T, BW_MIN_T, DEFAULT_REAL_VAL_FRACTION, PREPROCESS_MODE,
                      BucketBatchSampler, LineFolderDataset, SyntheticBucketStream, collate_batch, image_to_uint8,
-                     split_real, warn_if_preprocess_differs)
+                     diacritic_oversample, split_real, warn_if_preprocess_differs)
 from metrics import cer, wer
 from model import CRNN, check_num_classes, load_checkpoint, load_checkpoint_meta, save_checkpoint
 from packed_lines import open_line_dataset   # data/<set>/packed/ -> reading from RAM (see packed_lines.py)
@@ -155,6 +155,11 @@ def load_real(args):
     print(f"Real data: {len(real_eval)} lines from {args.real_data}: {len(r_train)} for training "
           f"({'augmented' if not args.no_real_augment else 'NOT augmented'}), "
           f"{len(r_val)} held out for validation (fraction {args.real_val_fraction})")
+    if r_train and args.diacritic_boost > 0:
+        n_lines = len(r_train)
+        r_train = diacritic_oversample(real_eval, r_train, args.diacritic_boost, args.seed)
+        print(f"Diacritic oversampling (--diacritic-boost {args.diacritic_boost}): {n_lines} training lines -> "
+              f"{len(r_train)} draws (lines with ā č ē ģ ī ķ ļ ņ š ū ž are shown more often)")
     return real_train, real_eval, r_train, r_val
 
 
@@ -503,6 +508,10 @@ if __name__ == "__main__":
                         help="wanted share (0..0.95) of real lines in the training data; the real training lines are "
                              "repeated (folder mode) or drawn with this probability (on-the-fly mode). 0 = real "
                              "lines are used only for validation")
+    parser.add_argument("--diacritic-boost", type=float, default=0.0,
+                        help="show real training lines rich in Latvian diacritics (ā č ē ģ ī ķ ļ ņ š ū ž) more often: "
+                             "weight 1 + boost * (diacritic share / average share), capped at 1 + 3*boost. "
+                             "0 = off; 1.0 is a reasonable start. Validation lines are never affected")
     parser.add_argument("--no-real-augment", action="store_true",
                         help="do not augment the real training lines (see augment.py)")
     parser.add_argument("--augment-strength", type=float, default=1.0,

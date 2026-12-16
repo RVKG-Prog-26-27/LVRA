@@ -299,6 +299,34 @@ def split_real(dataset: LineFolderDataset, fraction: float) -> tuple[list[int], 
     return train, val
 
 
+DIACRITIC_LETTERS = set("āčēģīķļņšūžĀČĒĢĪĶĻŅŠŪŽ")   # Latvian letters with a long mark, háček or cedilla
+
+
+def diacritic_oversample(dataset: "LineFolderDataset", indices: list[int], boost: float,
+                         seed: int = 0) -> list[int]:
+    """Repeats real lines that are rich in Latvian diacritics (ā č ē ģ ī ķ ļ ņ š ū ž) more often.
+
+    The weight of a line is 1 + boost * d / d_mean, where d is the share of its letters that have a diacritic and
+    d_mean is that share over all given lines (the weight is capped at 1 + 3 * boost). Lines without diacritics keep
+    weight 1. A fractional weight is a random extra copy (stable for a given seed).
+    boost=0 returns the indices unchanged. The result is a list of indices with repetitions: drawing from it
+    uniformly (or iterating over it) shows diacritic-rich lines more often."""
+    if boost <= 0 or not indices:
+        return list(indices)
+    shares = []
+    for i in indices:
+        letters = [c for c in dataset.samples[i][1] if c.isalpha()]
+        shares.append(sum(c in DIACRITIC_LETTERS for c in letters) / len(letters) if letters else 0.0)
+    mean = sum(shares) / len(shares) or 1.0
+    rng = random.Random(seed + 4242)
+    out = []
+    for i, d in zip(indices, shares):
+        w = min(1.0 + boost * d / mean, 1.0 + 3.0 * boost)
+        n = int(w) + (1 if rng.random() < w - int(w) else 0)
+        out += [i] * n
+    return out
+
+
 class BucketBatchSampler(Sampler):
     """Yields batches of example indices ENDLESSLY, epoch after epoch.
 
