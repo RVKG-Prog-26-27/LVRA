@@ -1,0 +1,28 @@
+{
+ "checkpoint": "checkpoints\\stage2\\crnn_best.pt",
+ "date": "2026-12-12 19:48:11",
+ "settings": {
+  "checkpoint": "checkpoints\\stage2\\crnn_best.pt",
+  "real_data": "data\\real_dataset",
+  "real_split": "all",
+  "real_val_fraction": 0.1,
+  "synthetic": 0,
+  "beam_width": 0,
+  "show": 0,
+  "worst": 5676,
+  "worst_by": "cer",
+  "report_dir": null,
+  "no_report": false
+ },
+ "preprocess": "bw",
+ "results": {
+  "real_all": {
+   "samples": 5676,
+   "greedy": {
+    "cer": 0.029555018860609194,
+    "wer": 0.1327602410304605,
+    "exact": 3434
+   }
+  }
+ }
+}
