@@ -34,6 +34,11 @@ latvian_htr/checkpoints/
 latvian_htr/samples/
 latvian_htr/data/synth_*/
 latvian_htr/data/**/packed/
+latvian_htr/reports/
+latvian_htr/data/test_set/
+latvian_htr\preprocess_preview.png
 # Labelling tool (verify_labels): per-user state, backups and original images before cropping
 *.csv.bak
 labels_check_report.csv
+.verify_progress_worst
+.verify_progress
