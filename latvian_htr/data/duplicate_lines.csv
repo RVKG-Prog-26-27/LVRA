@@ -1,0 +1,948 @@
+similarity,file_a,file_b,label_a,label_b
+1.00,0115.png,3790.png,Ierobežota līdzdalība (politiskās tiesības bija tikai brīvajiem,Ierobežota līdzdalība (politiskās tiesības bija tikai brīvajiem
+0.91,0181.png,0380.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,0461.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,0472.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,3072.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,3095.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,4304.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,4330.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,4358.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,4384.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,4411.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,4438.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,4465.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,4492.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,4550.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,4634.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,4860.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt.
+0.91,0181.png,4901.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,4928.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,5015.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,5120.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,5235.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,5296.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,5340.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,5376.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,5438.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,5522.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,5574.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,0181.png,5623.png,Kāpēc cilvēks censās radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0182.png,5297.png,"Cilvēks vienmēr ir bijis vairāk nekā tikai dabas daļa,","Cilvēks vienmēr ir bijis vairāk nekā tikai dabas daļa,"
+0.98,0184.png,5299.png,"tikai izdzīvošanu. Viņš domā, sapņo un meklē jēgu. Jau no","tikai ¤ izdzīvošana. Viņš domā, sapņo un meklē jēgu. Jau no"
+1.00,0185.png,5300.png,"pašas bērnības cilvēks zīmē, būvē, izgudro un fantazē. Tas","pašas bērnības cilvēks zīmē, būvē, izgudro un fantazē. Tas"
+1.00,0186.png,5301.png,"parāda, ka vēlme radīt ir dziļi iesakņojusies cilvēka dabā.","parāda, ka vēlme radīt ir dziļi iesakņojusies cilvēka dabā."
+1.00,0187.png,5302.png,"Radīšana ir klātesoša gan mākslā, gan zinātnē, gan ikdienas","Radīšana ir klātesoša gan mākslā, gan zinātnē, gan ikdienas"
+0.98,0188.png,5303.png,dzīvē. Taču rodas jautājumi - kāpēc cilvēks tik ļoti tiecas,dzīvē. Taču rodas jautājums - kāpēc cilvēks tik ļoti tiecas
+1.00,0189.png,5304.png,"radīt? Kāpēc ar to vien, ka pasaule jau pastāv, nepietiek?","radīt? Kāpēc ar to vien, ka pasaule jau pastāv, nepietiek? ¤"
+1.00,0190.png,5305.png,Kāpēc radīšana cilvēkām ir tik svarīga?,Kāpēc radīšana cilvēkām ir tik svarīga?
+1.00,0191.png,5306.png,"Pirmkārt, cilvēks rada, lai izpaustu sevi. Katram no mums","Pirmkārt, cilvēks rada, lai izpaustu sevi. Katram no mums"
+1.00,0192.png,5307.png,"ir savas domas, jūtas un pieredze, kas mūs padara unikālus.","ir savas domas, jūtas un pieredze, kas mūs padara unikālus."
+1.00,0193.png,5308.png,"Radīšana ir veids, kā parādīt šo iekšējo pasauli citiem. Rakstot,","Radīšana ir veids, kā parādīt šo iekšējo pasauli citiem. Rakstot,"
+0.98,0194.png,5309.png,"zīmējot, dziedot vai veidot kaut ko jaunu, cilvēks atklāj, kas","zīmējot, dziedot vai veidojot kaut ko jaunu, cilvēks atklāj, kas"
+1.00,0195.png,5310.png,"viņš ir. Tas palīdz viņam justies saprastam un pieņemtam. Otrkārt,","viņš ir. Tas palīdz viņam justies saprastam un pieņemtam. Otrkārt,"
+0.92,0196.png,5311.png,radīšana ir saistīta ar vēlmi uzzināt pasauli. Cilvēks nav apmierināts,radīšana ir saistīta ar vēlmi iepazīt pasauli. Cilvēks nav apmierināts
+1.00,0197.png,5312.png,"tikai ar to, ko redz. Viņš uzdod jautājumus - kāpēc? kā tas notiek?","tikai ar to, ko redz. Viņš uzdod jautājumus - kāpēc? kā tas notiek?"
+0.93,0198.png,5313.png,"Kas būs tālāk? Trešī šī ziņkāriba veicina izgudrojumus, atklājumus","kas būs tālāk? Tieši šī ziņkāre veicina izgudrojumus, atklājumus"
+1.00,0199.png,5314.png,"un progresu. Bez radīšanas nebūtu ne zinātnes, ne tehnoloģiju, ne","un progresu. Bez radīšanas nebūtu ne zinātnes, ne tehnoloģiju, ne"
+0.92,0200.png,5315.png,"attīstības. Treškārt, radīšana dod dzīvei jēgu. Kad cilvēks redz sava","attīstības. Treškārt, radīšana piešķir dzīvei jēgu. Kad cilvēks redz sava"
+1.00,0201.png,5316.png,"darba rezultātu, viņš izjūt gandarījumu. Viņš saprot, ka ir paveicis kaut","darba rezultātu, viņš izjūt gandarījumu. Viņš saprot, ka ir paveicis kaut"
+1.00,0202.png,5317.png,ko vērtīgu. Tas var būt liels izgudrojums vai pavisam vienkāršs darbs -,ko vērtīgu. Tas var būt liels izgudrojums vai pavisam vienkāršs darbs -
+0.98,0203.png,5318.png,"sakopts dārzs, uzrakstīts stāsts vai palīdzība citām cilvēkam. Radot","sakopts dārzs, uzrakstīts stāsts vai palīdzība citam cilvēkam. Radot,"
+0.99,0204.png,5319.png,"cilvēks jūtas vajadzīgs. Ceturkārt, radīšana palīdz tikt galā ar","cilvēks jūtas vajadzīgs. Ceturtkārt, radīšana palīdz tikt galā ar"
+1.00,0205.png,5320.png,"grūtībām. Daudzi cilvēki izmanto radošumu, lai izteiktu savas sāpes,","grūtībām. Daudzi cilvēki izmanto radošumu, lai izteiktu savas sāpes,"
+0.98,0206.png,5321.png,"bailes vai skumjas. Māksla, darbs un idejas kļūst par veidu, ka sakārtot","bailes vai skumjas. Māksla, darbs un idejas kļūst par veidu, kā sakārtot"
+1.00,0207.png,5649.png,"Ne tikai tehnoloģijas var radīt cilvēks, bet arī","Ne tikai tehnoloģijas var radīt cilvēks, bet arī"
+1.00,0208.png,5650.png,pārrunas par problēmām un atklāti par tām,pārrunas par problēmām un atklāti par tām
+0.95,0209.png,5651.png,runāt. Režisora Jūrisa Podnieka filma „Vai viegli,runāt. Režisora Jura Podnieka filma „Vai viegli
+0.99,0210.png,5652.png,"būt jaunam?“(1986. gads), radīja bumbas sprādzinam","būt jaunam?"" (1986. gads) radīja bumbas sprādzienam"
+0.96,0211.png,5653.png,"līdzīgu efektu. Šajā filmā tika atklāti problēmas,","līdzīgu efektu. Šajā filmā tika atklātas problēmas,"
+1.00,0212.png,0264.png,par kurām līdz tam neviens nebija iedrošinājies,par kurām līdz tam neviens nebija iedrošinājies
+1.00,0212.png,5654.png,par kurām līdz tam neviens nebija iedrošinājies,par kurām līdz tam neviens nebija iedrošinājies
+0.97,0213.png,0265.png,piemīnēt. Šī filma mudināja runāt atklāti un,pieminēt. Šī filma mudināja runāt atklāti un
+1.00,0214.png,0266.png,"drosmīgi, kas bija tik nepieciešams tajā","drosmīgi, kas bija tik nepieciešams tajā"
+1.00,0214.png,5656.png,"drosmīgi, kas bija tik nepieciešams tajā","drosmīgi, kas bija tik nepieciešams tajā"
+0.97,0215.png,0267.png,"laikā. Juris Podnieks radīja filmu, kas az","laikā. Juris Podnieks radīja filmu, kas ar"
+0.97,0215.png,5657.png,"laikā. Juris Podnieks radīja filmu, kas az","laikā. Juris Podnieks radīja filmu, kas ar"
+1.00,0216.png,0268.png,"daudziem gadiem palika cilvēku atmiņās, un","daudziem gadiem palika cilvēku atmiņās, un"
+1.00,0216.png,5658.png,"daudziem gadiem palika cilvēku atmiņās, un",daudziem gadiem palika cilvēku atmiņās. un
+1.00,0217.png,0269.png,atgādināja tiem nebaidīties un brīvi izteikties.,atgādināja tiem nebaidīties un brīvi izteikties.
+1.00,0217.png,5659.png,atgādināja tiem nebaidīties un brīvi izteikties.,atgādināja tiem nebaidīties un brīvi izteikties.
+1.00,0218.png,0270.png,"Katrai tautai ir nepieciešams būt kopā, lai","Katrai tautai ir nepieciešams būt kopā, lai"
+1.00,0218.png,5660.png,"Katrai tautai ir nepieciešams būt kopā, lai","Katrai tautai ir nepieciešams būt kopā, lai"
+0.96,0219.png,0271.png,"kaut ko panāktu, būtu tas likumu pārskatīšana,","kaut ko panākt, būtu tas likumu pārskatešana,"
+1.00,0219.png,5661.png,"kaut ko panāktu, būtu tas likumu pārskatīšana,","kaut ko panāktu, būtu tas likumu pārskatīšana,"
+0.86,0220.png,0272.png,"problēmu risināšana, pasākumu organēšana.","problēmu risināšana, pasākumu organizācija."
+0.97,0220.png,5662.png,"problēmu risināšana, pasākumu organēšana.","problēmu risināšana, pasākumu organizēšana."
+0.99,0221.png,0273.png,Tautas kopīgās atmiņas un priecīgie mirkļi,Tautas kopīgās atmiņas un priecīgi mirkļi
+1.00,0221.png,5663.png,Tautas kopīgās atmiņas un priecīgie mirkļi,Tautas kopīgās atmiņas un priecīgie mirkļi
+1.00,0222.png,0274.png,veido tradīcijas. Katru 27. jūliju Rīgā notiek,veido tradīcijas. Katru 27. jūliju Rīgā notiek
+1.00,0222.png,5664.png,veido tradīcijas. Katru 27. jūliju Rīgā notiek,veido tradīcijas. Katru 27. jūliju Rīgā notiek
+1.00,0223.png,0275.png,"Dziesmu ¤ ¤ un deju svētki, kur","Dziesmu ¤ ¤ un deju svētki, kur"
+1.00,0223.png,5665.png,"Dziesmu ¤ ¤ un deju svētki, kur","Dziesmu ¤ ¤ un deju svētki, kur"
+1.00,0224.png,0276.png,"piedalās, visi dejotāji un dziedātāji no Latvijas.","piedalās, visi dejotāji un dziedātāji no Latvijas."
+1.00,0224.png,5666.png,"piedalās, visi dejotāji un dziedātāji no Latvijas.",piedalās visi dejotāji un dziedātāji no Latvijas.
+1.00,0225.png,0277.png,Tāda tradīcija apvieno tautu un rada mūsos,Tāda tradīcija apvieno tautu un rada mūsos
+1.00,0225.png,5667.png,Tāda tradīcija apvieno tautu un rada mūsos,Tāda tradīcija apvieno tautu un rada mūsos
+1.00,0226.png,0278.png,vienotību un prieku. Katra cilvēka radītā,vienotību un prieku. Katra cilvēka radītā
+1.00,0226.png,5668.png,vienotību un prieku. Katra cilvēka radītā,vienotību un prieku. Katra cilvēka radītā
+0.98,0227.png,5669.png,tradīcija ietekmē viņu pašu un apkārtējus cilvēkus,"tradīcija ietekmē viņu pašu un apkārtējos cilvēkus,"
+1.00,0227.png,0279.png,tradīcija ietekmē viņu pašu un apkārtējus cilvēkus,tradīcija ietekmē viņu pašu un apkārtējus cilvēkus
+1.00,0228.png,0280.png,tas paliek atmiņā un apvieno mūs.,tas paliek atmiņā un apvieno mūs.
+1.00,0228.png,5670.png,tas paliek atmiņā un apvieno mūs.,tas paliek atmiņā un apvieno mūs.
+1.00,0229.png,0281.png,"Tehnoloģijas, filmas, tradīcijas un vēl daudz","Tehnoloģijas, filmas, tradīcijas un vēl daudz"
+1.00,0229.png,5671.png,"Tehnoloģijas, filmas, tradīcijas un vēl daudz","Tehnoloģijas, filmas, tradīcijas un vēl daudz"
+1.00,0230.png,0282.png,"cits, kas radīja cilvēks un radīs nākotnē,","cits, kas radīja cilvēks un radīs nākotnē,"
+1.00,0231.png,0283.png,"ietekmē mūsu ikdienas dzīvi, padarot to","ietekmē mūsu ikdienas dzīvi, padarot to"
+1.00,0231.png,5673.png,"ietekmē mūsu ikdienas dzīvi, padarot to","ietekmē mūsu ikdienas dzīvi, padarot to"
+1.00,0232.png,0284.png,"labāku, jautrāku, dažreiz nopietnāku un","labāku, jautrāku, dažreiz nopietnāku un"
+1.00,0232.png,5674.png,"labāku, jautrāku, dažreiz nopietnāku un","labāku, jautrāku, dažreiz nopietnāku un"
+1.00,0235.png,0539.png,"1. Viņš ir cēls, jo viņš negribēja atdod","1. Viņš ir cēls, jo viņš negribēja atdod"
+0.96,0236.png,0540.png,kucēnus nepar kādu cēnu iliktam,kucēnus ne par kādu cēnu sliktam
+1.00,0237.png,0541.png,"cilvēkam, bet labiem cilvēkiem viņš","cilvēkam, bet labiem cilvēkiem viņš"
+0.95,0238.png,0542.png,atdod par mierīgam cēnam.,atdod par mierīgām cēnam.
+0.96,0239.png,0543.png,1. Viņam vajāg suni lai uzdāvināt,"1. Viņam vajāg suns, lai uzdāvināt"
+1.00,0240.png,0544.png,savam draugam Aleksandram,savam draugam Aleksandram
+1.00,0241.png,0545.png,"2. Mums liekās kā ne, jo šīs meitenes","2. Mums liekās kā ne, jo šīs meitenes"
+0.95,0242.png,0546.png,neizskātas vientulīgi,neizskātas vientuļīgi
+0.97,0243.png,0547.png,"3. Mums liekās ka viņam labprāt pardod,","3. Mums liekās ka viņam labprāt pārdod,"
+1.00,0252.png,0549.png,"Šis citāts ir spilgts, jo parāda","Šis citāts ir spilgts, jo parāda"
+1.00,0253.png,0550.png,vecā vīra vienkāršo un mierīgo,vecā vīra vienkāršo un mierīgo
+1.00,0254.png,0551.png,attieksmi pret tirgošanos - viņš,attieksmi pret tirgošanos - viņš
+1.00,0257.png,0552.png,7. Sāpju mērs ir tads nosaukums,7. Sāpju mērs ir tads nosaukums
+0.96,0258.png,0553.png,jo vecais vīrs ¤ arpusē jutos ļoti,jo vecais vīrs arpusē jūtos ļoti
+1.00,0264.png,5654.png,par kurām līdz tam neviens nebija iedrošinājies,par kurām līdz tam neviens nebija iedrošinājies
+1.00,0266.png,5656.png,"drosmīgi, kas bija tik nepieciešams tajā","drosmīgi, kas bija tik nepieciešams tajā"
+1.00,0267.png,5657.png,"laikā. Juris Podnieks radīja filmu, kas ar","laikā. Juris Podnieks radīja filmu, kas ar"
+1.00,0268.png,5658.png,"daudziem gadiem palika cilvēku atmiņās, un",daudziem gadiem palika cilvēku atmiņās. un
+1.00,0269.png,5659.png,atgādināja tiem nebaidīties un brīvi izteikties.,atgādināja tiem nebaidīties un brīvi izteikties.
+1.00,0270.png,5660.png,"Katrai tautai ir nepieciešams būt kopā, lai","Katrai tautai ir nepieciešams būt kopā, lai"
+0.96,0271.png,5661.png,"kaut ko panākt, būtu tas likumu pārskatešana,","kaut ko panāktu, būtu tas likumu pārskatīšana,"
+0.89,0272.png,5662.png,"problēmu risināšana, pasākumu organizācija.","problēmu risināšana, pasākumu organizēšana."
+0.99,0273.png,5663.png,Tautas kopīgās atmiņas un priecīgi mirkļi,Tautas kopīgās atmiņas un priecīgie mirkļi
+1.00,0274.png,5664.png,veido tradīcijas. Katru 27. jūliju Rīgā notiek,veido tradīcijas. Katru 27. jūliju Rīgā notiek
+1.00,0275.png,5665.png,"Dziesmu ¤ ¤ un deju svētki, kur","Dziesmu ¤ ¤ un deju svētki, kur"
+1.00,0276.png,5666.png,"piedalās, visi dejotāji un dziedātāji no Latvijas.",piedalās visi dejotāji un dziedātāji no Latvijas.
+1.00,0277.png,5667.png,Tāda tradīcija apvieno tautu un rada mūsos,Tāda tradīcija apvieno tautu un rada mūsos
+1.00,0278.png,5668.png,vienotību un prieku. Katra cilvēka radītā,vienotību un prieku. Katra cilvēka radītā
+0.98,0279.png,5669.png,tradīcija ietekmē viņu pašu un apkārtējus cilvēkus,"tradīcija ietekmē viņu pašu un apkārtējos cilvēkus,"
+1.00,0280.png,5670.png,tas paliek atmiņā un apvieno mūs.,tas paliek atmiņā un apvieno mūs.
+1.00,0281.png,5671.png,"Tehnoloģijas, filmas, tradīcijas un vēl daudz","Tehnoloģijas, filmas, tradīcijas un vēl daudz"
+1.00,0283.png,5673.png,"ietekmē mūsu ikdienas dzīvi, padarot to","ietekmē mūsu ikdienas dzīvi, padarot to"
+1.00,0284.png,5674.png,"labāku, jautrāku, dažreiz nopietnāku un","labāku, jautrāku, dažreiz nopietnāku un"
+0.96,0286.png,3117.png,"Jau kopš tā brīža, kad pirmais cilvēks spēra soļi uz šīs","Jau kopš tā brīža, kad pirmais cilvēks spēra soli uz šis"
+0.98,0286.png,5467.png,"Jau kopš tā brīža, kad pirmais cilvēks spēra soļi uz šīs","Jau, kopš tā brīža, kad pirmais cilvēks spēra soli uz šīs"
+0.97,0287.png,5469.png,"planētas, ir, vienmēr nācies komunicēt un sadarboties vienam","planētas, ¤ tam ir vienmēr nācies komunicēt un sadarboties vienam"
+0.86,0288.png,5470.png,"ar otru, lai izdzīvotu. Protams, katram no mums veidojās savi","ar otru, lai izdzīvotu. Protams, ¤ ¤ ¤ veidojās savi"
+1.00,0289.png,3119.png,"uzskati un savas domas par citu cilvēku. Mūsdienās, kad zinātne un tehnoloģijas","uzskati un savas domas par citu cilvēku. Mūsdienās, kad zinātne un tehnoloģijas"
+1.00,0289.png,5472.png,"uzskati un savas domas par citu cilvēku. Mūsdienās, kad zinātne un tehnoloģijas","uzskati un savas domas par citu cilvēku. Mūsdienās, kad zinātne, un tehnoloģijas"
+1.00,0290.png,3120.png,"ir ļoti attīstītas, mēs joprojām ne līdz galam saprotam, kas ir katra","ir ļoti attīstītas, mēs joprojām ne līdz galam saprotam, kas ir katra"
+1.00,0290.png,5473.png,"ir ļoti attīstītas, mēs joprojām ne līdz galam saprotam, kas ir katra","ir ļoti attīstītas, mēs joprojām ne līdz galam saprotam, kas ir katra"
+1.00,0291.png,3121.png,cilvēka iekšējā daba. Kas mūs veido? ¤ ¤ Kāpēc tā ir tik mainīga?,cilvēka iekšējā daba. Kas mūs veido? Kāpēc tā ir tik mainīga?
+1.00,0291.png,5474.png,cilvēka iekšējā daba. Kas mūs veido? ¤ ¤ Kāpēc tā ir tik mainīga?,cilvēka iekšējā daba. Kas mūs veido? ¤ Kāpēc tā ir tik mainīga?
+1.00,0292.png,3122.png,"Pasaule nestāv uz vietas, tā mainās visu laiku un mēs,","Pasaule nestāv uz vietas, tā mainās visu laiku un mēs,"
+1.00,0292.png,5475.png,"Pasaule nestāv uz vietas, tā mainās visu laiku un mēs,","Pasaule nestāv uz vietas, tā mainās visu laiku un mēs,"
+0.99,0293.png,3123.png,"cilvēki, ejam tai līdzi. Mēs maināmies līdz ar to ¤ . Artūra","cilvēki, ejam tai līdzi. Mēs maināmies līdzi ar to ¤ . Artūra"
+1.00,0293.png,5476.png,"cilvēki, ejam tai līdzi. Mēs maināmies līdz ar to ¤ . Artūra","cilvēki, ejam tai līdzi. Mēs maināmies līdz ar to ¤ . Artūra"
+0.98,0294.png,3124.png,Konnona Doils romānā „Pazaudētā pasaule” galvenie varoņi aizbrauc,"Konnona Doila romānā ""Pazaudētā pasaule"" galvenie varoņi aizbrauc"
+1.00,0295.png,3125.png,"ekspedīcijā uz Dienvidameriku, lai pētītu aborigēnus un to","ekspedīcijā uz Dienvidameriku, lai pētītu aborigēnus un to"
+1.00,0295.png,5478.png,"ekspedīcijā uz Dienvidameriku, lai pētītu aborigēnus un to","ekspedīcijā uz Dienvidameriku, lai pētītu aborigēnus un, to"
+1.00,0296.png,3126.png,dzīvesveidu. Grāmatas sākumā zinātnieku un pētnieku grupai ir degsme,dzīves veidu. Grāmatas sākumā zinātnieku un pētnieku grupai ir degsme
+1.00,0296.png,5479.png,dzīvesveidu. Grāmatas sākumā zinātnieku un pētnieku grupai ir degsme,dzīves veidu. Grāmatas sākumā zinātnieku un pētnieku grupai ir degsme
+1.00,0297.png,5480.png,"un griba pastāstīt visai pasaulei, kas tajās „tālajās” zemēs notiek, taču,","un griba pastāstīt visai pasaulei, kas tajās ""tālajās"" zemēs notiek, taču,"
+0.98,0299.png,5482.png,"nesabojātu visu viņy dzīvi, ¤ viņiem labāk noklusēt un","nesabojātu visu viņu dzīvi, ¤ viņiem labāk ¤ noklusēt un"
+0.90,0300.png,5483.png,"uztasīt, tā, lai tyr neviens cits cilvēks vairs savu","¤ izdarīt tā, lai tur neviens cits cilvēks vairs savu"
+0.95,0301.png,3128.png,"kāju nespertu. Šis piemērs labi parāda to, kā cilvēks spēj mainīt","kāju tur nespertu. Šis piemērs labi parāda to, kā cilvēku spēj mainīt"
+0.97,0301.png,5484.png,"kāju nespertu. Šis piemērs labi parāda to, kā cilvēks spēj mainīt","kāju tur nespertu. Šis piemērs labi parāda to, kā cilvēks spēj mainīt"
+1.00,0302.png,3129.png,"apstākļi un cik „viegli” viņš var tikt ietekmēts, kā arī cik liela un varena","apstākļi un cik ""viegli"" viņš var tikt ietekmēts, kā arī cik liela un varena"
+1.00,0302.png,5485.png,"apstākļi un cik „viegli” viņš var tikt ietekmēts, kā arī cik liela un varena","apstākļi un cik ""viegli"" viņš var tikt ietekmēts, kā arī cik liela un varena"
+1.00,0303.png,5486.png,ir katra cilvēka iekšējā daba.,ir katra cilvēka iekšējā daba.
+0.98,0304.png,3131.png,"Katrs ¤ ¤ zina tikai vienu iekšējo pasauli – savu. Tāpēc,","Katrs ¤ zina tikai vienu iekšējo pasauli - savu. lāpēc,"
+1.00,0304.png,5487.png,"Katrs ¤ ¤ zina tikai vienu iekšējo pasauli – savu. Tāpēc,","Katrs ¤ ¤ zina tikai vienu iekšējo pasauli - savu. Tāpēc,"
+0.91,0305.png,3132.png,"lai uzzinātu ¤ ¤ ¤ par kādu citu cilvēka dabu garīgo pasauli,","lai uzzinātu ¤ ¤ ¤ par kāda cita cilvēka ¤ garīgo pasauli,"
+0.91,0305.png,5488.png,"lai uzzinātu ¤ ¤ ¤ par kādu citu cilvēka dabu garīgo pasauli,","lai uzzinātu ¤ ¤ ¤ par kāda cita cilvēka ¤ garīgo pasauli,"
+1.00,0306.png,3133.png,"¤ cilvēki, vēršas pie literatūras, teātra, ¤ , ¤ vai ¤ citiem","¤ cilvēki vēršas pie literatūras, teātra, ¤ ¤ vai ¤ citiem"
+1.00,0306.png,5489.png,"¤ cilvēki, vēršas pie literatūras, teātra, ¤ , ¤ vai ¤ citiem","¤ cilvēki vēršas pie literatūras, teātra, ¤ ¤ vai ¤ citiem"
+0.98,0307.png,5490.png,radošas izpausmes veidiem. Noras Ikstenas darbā „Jona” tiek ļoti,"radošās izpausmes veidiem. Noras Ikstenas darbā ""Jona"" tiek ļoti"
+1.00,0308.png,5491.png,"plaši aprakstīta galvenā varoņa garīgā pasaule, kas sniedz lasītājam","plaši aprakstīta galvenā varoņa garīgā pasaule, kas sniedz lasītājam"
+0.98,0309.png,3136.png,"¤ padziļinātu izpratni par varoņa domu gājienu, uzskatiem un","¤ padziļinātu izpratni par varoņu domu gājienu, uzskatiem un"
+1.00,0309.png,5492.png,"¤ padziļinātu izpratni par varoņa domu gājienu, uzskatiem un","¤ padziļinātu izpratni par varoņa domu gājienu, uzskatiem un"
+0.99,0310.png,5493.png,vērtībām. Viena no visvarīgākajām iekšējās dabas sastāvdaļām ir jūtas.,vērtībām. ¤ Viena no vissvarīgākajām iekšējās dabas sastāvdaļām ir jūtas.
+1.00,0311.png,3138.png,"Tās ļoti stipri ir ietekmējušas un turpinās ietekmēt cilvēka garīgo pasauli,","tās ļoti stipri ir ietekmējušas un turpinās ietekmēt cilvēka garīgo pasauli,"
+1.00,0311.png,5494.png,"Tās ļoti stipri ir ietekmējušas un turpinās ietekmēt cilvēka garīgo pasauli,","Tās ļoti stipri ir ietekmējušas un turpinās ietekmēt cilvēka garīgo pasauli,"
+0.94,0313.png,3139.png,"Jūtā vadīti, cilvēki bieži vien, ¤ ¤ pieņem","Jūtu vadīti, cilvēki breži vien, ¤ ¤ pieņem"
+0.97,0313.png,5496.png,"Jūtā vadīti, cilvēki bieži vien, ¤ ¤ pieņem","Jūtu vadīti, cilvēki bieži vien ¤ ¤ pieņem"
+0.96,0314.png,3140.png,"nepāreizus, neapdomātus lēmumus, kas parasti nes negatīvas sekas.","nepareizus, neapdomātus lēmumas, kas parasti nes negatīvas sekas."
+0.98,0314.png,5497.png,"nepāreizus, neapdomātus lēmumus, kas parasti nes negatīvas sekas.","nepareizus, neapdomātus lēmumus, kas parasti nes negatīvas sekas."
+1.00,0315.png,5498.png,"Mēs mācāmies ar tām tikt galā, bet gandrīz vienmēr tās ir pārākas","Mēs mācāmies ar tām tikt galā, bet gandrīz vienmēr tās ir pārākas"
+1.00,0316.png,5499.png,"par mums. Izlasot Andras Manfeldes citātu, man uzreiz ienāca prātā","par mums. Izlasot Andras Manfeldes citātu, man uzreiz ienāca prātā"
+0.98,0317.png,5500.png,Riharda Vāgnera opera „Valkīrija” no tetraloģijas „Nībelungu gredzens”,"Riharda Vāgnera opera ""Valkīrija"" no tetraloģijas „Nibelungu gredzens"""
+0.97,0318.png,3142.png,Operas darbība norisinās Reinas upes dzelmē. Galvenai varonei Brunhildei tiek,Operas darbība norisinās Reinas upes dzelmē. Galvenajai varonei ¤ Bruņhildei tiek
+0.99,0318.png,5501.png,Operas darbība norisinās Reinas upes dzelmē. Galvenai varonei Brunhildei tiek,Operas darbība norisinās Reinas upes dzelmē. Galvenajai varonei Brunhildei tiek
+0.96,0319.png,3143.png,"pavēlēts ¤ nepalīdzēt mirstīgajam cīņā ar citu mirstīgo, taču","pavēlēts ¤ nepalīdzēt mirstīgajam ¤ cinā ar citu mirstīgo, taču"
+1.00,0319.png,5502.png,"pavēlēts ¤ nepalīdzēt mirstīgajam cīņā ar citu mirstīgo, taču","pavēlēts ¤ nepalīdzēt mirstīgajam ¤ cīņā ar citu mirstīgo, taču"
+0.88,0320.png,5503.png,"jūtu vadīta, tā palīdz tiem, cīnoties šo cīņu. Votāns, viņas tēvs, rīcību","jūtu vadīta, tā palīdz viņiem no tiem uzvarēt šo cīņu. ¤ Votāns, viņas tēvs, rīcību"
+0.98,0321.png,3144.png,"bija Varens Dievs, kurš, protams, uzzināja par viņas ¤ un","bija varens Dievs, kurš, protams, uzzināja par visas ¤ un"
+1.00,0321.png,5504.png,"bija Varens Dievs, kurš, protams, uzzināja par viņas ¤ un","bija varens, Dievs, kurš, protams, uzzināja par viņas ¤ un"
+0.95,0322.png,5505.png,"piesprieda, tai bargu sodu - viņš atņēma visas „dievišķās” izskatu un","piesprieda tai bargu sodu - viņš atņēma viņas ""dievišķo"" izskatu un"
+0.93,0323.png,5506.png,"uzlika lāstu, ¤ Brunhildi pie klints malas. Šis piemērs labi atspoguļo,","uzlika lāstu, ¤ piesienot Brunhildi pie klints malas. Šis piemērs labi atspoguļo,"
+0.95,0323.png,3146.png,"uzlika lāstu, ¤ Brunhildi pie klints malas. Šis piemērs labi atspoguļo,","uzlika lāstu, ¤ Brunhildi pie klirts malas. Šis piemērs ļoti labi atspoguļo,"
+0.98,0324.png,5507.png,"kādas var būt sekas nepaklausībai, pat ja pavēle ¤ ir pret jūtām","kādas var būt sekas nepaklausībai, pat ja pavēlē ¤ ir pretjūtām"
+1.00,0325.png,3148.png,"un vispār, visu garīgo pasauli. Mēs esam",un vispār visu garīgo pasauli. Mēs esam
+1.00,0325.png,5508.png,"un vispār, visu garīgo pasauli. Mēs esam",un vispār visu garīgo pasauli. Mēs esam
+1.00,0327.png,3150.png,"vērtības, idejas un domas. Katram ¤ ¤ ir savi uzskati, kas","vērtības, idejas un domas. Katram ¤ ¤ ir savi uzskati, kas"
+1.00,0327.png,5510.png,"vērtības, idejas un domas. Katram ¤ ¤ ir savi uzskati, kas","vērtības, idejas un domas. Katram ¤ ¤ ir savi uzskati, kas"
+0.93,0328.png,5511.png,ir izveidojušies ¤ dzīves laikā. Mūsu pasauli neviens nespēs,ir izveidojušies ¤ dzīves laikā. ¤ Mūsu iekšējo pasauli neviens nespēs
+0.98,0329.png,5512.png,"nerad izpētīt, jo tā ir dižena, varena un bez noteiktām robežām.","nekad izpētīt, jo tā ir dižena, varena un bez noteiktām robežām."
+1.00,0330.png,5516.png,"turpināsim dalīties ar savām, iekšējām pasaulēm, kuras mums","¤ ¤ turpināsim dalīties ar savām iekšējām pasaulēm, kuras mums"
+1.00,0331.png,5517.png,"visiem ir ļoti interesantas un dažādas, lai mēs visi vēlreiz apliecinātos","visiem ir ļoti interesantas un dažādas, lai mēs visi vēlreiz apliecinātos,"
+1.00,0332.png,5518.png,"ka ¤ ¤ jocīgu cilvēku nav, ir tikai tādi, ar kuriem mūsu","ka ¤ ¤ jocīgu cilvēku nav, ir tikai tādi, ar kuriem mūsu"
+0.94,0334.png,5523.png,Sabiedrība arvien vairāk turpina mainīt pasauli,Sabiedrība arvien vairāk turpina ¤ ainīt pasauli kajā
+1.00,0337.png,5527.png,"var radīt, lai ne tikai parādītu apkārtējo vidi, bet arī","var radīt, lai ne tikai parādītu apkārtējo vidi, bet arī"
+1.00,0338.png,5528.png,motivētu nepadoties un turpināt mainīt dzīvi. Tādējādi,motivētu nepadoties un turpināt mainīt dzīvi. Tādējādi
+1.00,0339.png,5529.png,"cilvēki cenšas radīt, lai sabiedrībai būtu reāls dzīves","cilvēki cenšas radīt, lai sabiedrībai būtu reāls dzīves"
+0.98,0340.png,5530.png,attēls un pacietība uzlabot mūsdiena situāciju. Šī tēma ir,attēls un pacietība uzlabot mūsdienu situāciju. Šī tēma ir
+1.00,0341.png,5531.png,"aktuāla sabiedrībā, jo tā parāda cerības nozīmi un","aktuāla sabiedrībā, jo tā parāda cerības nozīmi un"
+0.97,0342.png,5532.png,mērķtiecību kā galveno rādītāju izmaiņām.,mērķtiecību kā galveno radītāju izmaiņām.
+1.00,0343.png,5533.png,"Pirmkārt, radošums ir nozīmīgs rīks, kas varētu","Pirmkārt, radošums ir nozīmīgs rīks, kas varētu"
+1.00,0344.png,5534.png,"caur ¤ darbiem parādīt reālās dzīves situāciju. Piemēram,","caur ¤ darbiem parādīt reālās dzīves situāciju. Piemēram,"
+0.90,0345.png,5535.png,Aspazijas krājums „Sarkanās puķes” apvieno gan bagātu valodu,"Aspazijas krājums „Sarkanās puķes"" apskata gan bagātu valodu"
+1.00,0346.png,5536.png,¤ gan ārējās sociālās problēmas. Aspazija cenšas ar,¤ gan ārējās sociālās problēmas. Aspazija cenšas ar
+1.00,0347.png,5537.png,literatūras palīdzību attēlot sieviešu lomu dzīvē un brīvības,literatūras palīdzību attēlot sieviešu lomu dzīvē un brīvības
+1.00,0348.png,5538.png,"cīņu. Tādējādi mani uzreiz uzrunāja dzīves problēmas, kuras ir","cīņu. Tādējādi mani uzreiz uzrunāja dzīves problēmas, kuras ir"
+1.00,0349.png,5539.png,cieši saistītas ar manu vērtīgo pieredzi būt par sievieti. Aspazijas,cieši saistītas ar manu vērtīgo pieredzi būt par sievieti. Aspazijas
+0.91,0350.png,5540.png,piemērs spilgti atspoguļo viņas nolūku radīt literatūras,piemērs spilgti atspoguļo viņas vēlmi radīt literatūras
+0.91,0351.png,5541.png,"darbus, kuras ir aktuālas ¤ tagad.","darbus, kuris arī ir aktuālas ¤ tagad."
+1.00,0352.png,5542.png,"Otrkārt, cilvēki spēj ne tikai radīt darbus, kur ir","Otrkārt, cilvēki spēj ne tikai radīt darbus, kur ir"
+1.00,0353.png,5543.png,"ārējā dzīves situācija, bet arī mudināt cilvēkus mainīt","ārējā ? dzīves situācija, bet arī mudināt cilvēkus mainīt"
+1.00,0354.png,5544.png,"¤ ¤ problēmas pasaulē. Piemēram, kino kritiķe","¤ ¤ problēmas pasaulē. Piemēram, kino kritiķe"
+1.00,0355.png,5545.png,"Kristīne Matīsa, izanalizējot Jura Podnieka dokumentālo","Kristīne Matīsa, izanalizējot Jura Podnieka dokumentālo"
+1.00,0356.png,5546.png,"filmu „Vai viegli būt jaunam?”, uzraksta rakstu, kur","filmu „Vai viegli būt jaunam?"", uzraksta rakstu, kur"
+1.00,0357.png,5547.png,"viņa apgalvo, ka filmā tika parādīta ikdienišķa un vienkārša","viņa apgalvo, ka filmā tika parādīta ikdienišķa un vienkārša"
+0.94,0358.png,5548.png,"jauniešu dzīvē, apvienojot mūsdienās problēmas ar","jauniešu dzīve, apvienojot ¤ mūsdienu problēmas ar"
+1.00,0359.png,5549.png,vēstures faktiem. Pēc Kristīnes Matīsas raksta man ¤ ir,vēstures faktiem. Pēc Kristīnes Matīsas raksta man ¤ ir
+1.00,0360.png,5551.png,"arī jaunieši, kuri sastopas ar līdzīgām bailēm kļūdīties.","arī jaunieši, kuri sastopas ar līdzīgām bailēm kļūdīties."
+0.94,0362.png,5553.png,"domām un uzskatam, kas attīsta viņā iejūtību un spēju","domām un uzskatiem, kas attīsta viņu iejūtību un spēju"
+1.00,0363.png,5554.png,"uzlabot situāciju, domājot ne tikai par pieaugušajiem, bet arī","uzlabot situāciju, domājot ne tikai par pieaugušajiem, bet arī"
+1.00,0364.png,5555.png,par jauniešiem. Viņa radītā filma aplūko uzdrīkstēšanās un,par jauniešiem. Viņa radītā filma aplūko uzdrīkstēšanās un
+1.00,0366.png,5557.png,"Treškārt, cilvēki motivē sabiedrību gan uzdrīkstēties, gan","Treškārt, cilvēki motivē sabiedrību gan uzdrīkstēties, gan"
+1.00,0367.png,5558.png,"turpināt uzsākto un nepadoties. Piemēram, Dzintara Dreiberga","turpināt uzsākto un nepadoties. Piemēram, Dzintara Dreiberga"
+0.98,0368.png,5559.png,filma „Tīklā. TTT leģendas dzimšana” parāda drosmes un,"filma „ ¤ Tiklā. TTT leģendas dzimšana"" parāda drosmes un"
+1.00,0369.png,5562.png,un motivāciju sabiedrībai iet līdz galam.,un motivāciju sabiedrībai iet līdz galam. ¤ ¤
+1.00,0370.png,5563.png,"Dzintars Dreibergs ar savu filmu grib parādīt, ka cilvēkiem","Dzintars Dreibergs ar savu filmu grib parādīt, ka cilvēkiem"
+1.00,0371.png,5564.png,"ir jāturpina, neskatoties uz problēmām vai ierobežojumiem.","ir jāturpina, neskatoties uz problēmām vai ierobežojumiem."
+0.87,0372.png,5565.png,Tas liecina par viņa vēlmi izdomātajā arī mūsdienās,Tas liecina par viņa vēlmi iedvesmot arī mūsdienās
+1.00,0375.png,5568.png,"bai, lai iedvesmotu ¤ cilvēkus un parādītu, ka viss","bai, lai iedvesmotu ¤ cilvēkus un parādītu, ka viss"
+1.00,0376.png,5569.png,ir iespējams. Tādējādi ¤ cilvēki attīstās kā drosmīgas,ir iespējams. Tādējādi ¤ cilvēki attīstās kā drosmīgas
+0.98,0377.png,5570.png,"un pašpārliecinātas personas, kurām nav bail mainīt","un pašpārliecinātas personas, kurām nav baiļ mainīt"
+1.00,0380.png,0461.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,0472.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,3072.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,3095.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,4304.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,4330.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,4358.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,4384.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,4411.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,4438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,4465.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,4492.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,4550.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,4634.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,4860.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt.
+1.00,0380.png,4901.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0380.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0381.png,5377.png,"Cilvēks ir radoša būtne. Cilvēki vienmēr kaut ko izgudro,",Cilvēks ir radoša būtne. Cilvēki vienmēr kaut ko izgudro
+1.00,0382.png,5378.png,izdomā vai salabo. Mūsdienās mēs nevaram iedomāties dzīvi,"izdomā vai salabo. Mūsdienās, mēs nevaram iedomāties dzīvi"
+0.92,0383.png,5379.png,"bez izgudrojumiem, kurus radīja cilvēki. Bet kāpēc, priekš kam","bez izgudrojumiem, kurus radīja cilvēki. Bet kāpēc, pirmkārt, kam"
+1.00,0384.png,5380.png,un kāda ir motivācija cilvēkiem kaut ko radīt?,un kāda ir motivācija cilvēkiem kaut ko radīt?
+1.00,0385.png,5381.png,"Pirmkārt, piesaistīt uzmanību svarīgām un aktuālām","Pirmkārt, piesaistīt uzmanību svarīgām un aktuālām"
+1.00,0386.png,5382.png,problēmām. Visvieglāk to izdarīt caur grāmatām vai filmām.,problēmām. Visvieglāk to izdarīt caur grāmatām vai filmām.
+1.00,0388.png,5384.png,"cilvēka ar slimību ikdienas grūtības, kas ļauj lasītājam","cilvēka ar slimību ikdienas grūtības, kas ļauj lasītājam"
+0.94,0389.png,5385.png,"iedziļināties un samainīt savu attieksmi, kā arī mazliet","iedziļināties un mainīt savu attieksmi, un arī mazliet"
+0.90,0390.png,5386.png,"izprast, ko jūt tas cilvēks. Grāmata ļauj kļūt tolerantāk","izprast, ko jūt tas cilvēks. Grāmata mudina kļūt tolerantākam"
+1.00,0391.png,5387.png,un piesaista tam nozīmi un īpašu uzmanību.,un piesaista tam nozīmi un īpašu uzmanību.
+1.00,0392.png,5388.png,"Otrkārt, cilvēks caur savu radošumu un radīto objektu","Otrkārt, cilvēks caur savu radošumu un radīto objektu"
+1.00,0393.png,5389.png,"var palīdzēt citiem, piemēram, caur savu pieredzi, vēsturi,","var palīdzēt citiem, piemēram, caur savu pieredzi, vēsturi,"
+1.00,0394.png,5390.png,"grūtībām un to atrisinājumu, stāstījumu u.c.. Palīdzēt,","grūtībām un to atrisinājumu, stāstījumu u.c.. Palīdzēt,"
+0.98,0395.png,5391.png,"pirmkārt, izprast sevi, saskatīt līdzīgo situāciju un sajust","pirmkārt, izprast sevi, saskatīt līdzīgu situāciju un sajust"
+0.98,0396.png,5392.png,"atbalstu. Piemēram, Džordža Orvella grāmata „1984” tieši","atbalstu. Piemēram, Džordža Oruella grāmata „1984"" tieši"
+0.99,0397.png,5393.png,caur savu stāstu palīdze lasītājiem labāk izprast sevi un,caur savu stāstu palīdz lasītājiem labāk izprast sevi un
+0.99,0398.png,5394.png,"pašiem sākt pieņemt lēmumu savā dzīvē, jo vairākiem","pašiem sākt pieņemt lēmumus savā dzīvē, jo vairākiem"
+1.00,0399.png,5395.png,"cilvēkiem ir bailes vai pietrūkst atbildības, tāpēc viņi","cilvēkiem ir bailes vai pietrūkst atbildības, tāpēc viņi"
+0.98,0400.png,5396.png,"cenšas pieņemt lēmumu, līdzīgi kādam citam cilvēkam.","cenšas pieņemt lēmumu, līdzīgu kādam citam cilvēkam."
+0.98,0402.png,5398.png,"bet es saprotu, ka neviens labāk par mani nezina, kas","bet es sapratu, ka neviens labāk par mani nezina, kas"
+0.99,0403.png,5399.png,"man ir vajadzīgs, un ar to man arī palīdzē grāmatas.","man ir vajadzīgs, un ar to man arī palīdz grāmatas."
+1.00,0406.png,5402.png,"Treškārt, veiksmīgie cilvēka radītie darbi piesaista vairākus","Treškārt, veiksmīgie cilvēka radītie darbi piesaista vairākus"
+0.94,0407.png,5403.png,"cilvēkus no citiem valstīm, kā arī piesaista popularitāti","cilvēkus no citām valstīm, kā arī piesaistīt popularitāti !!"
+0.92,0408.png,5404.png,"savai valstij, kas varētu būt noderīg priekš valstij.","savai valstij, kas varētu būt noderīga ¤ valstij."
+1.00,0409.png,5405.png,"Piemēram, Jura Podnieka filmu „Vai viegli būt jaunam?”","Piemēram, Jura Podnieka filmu „Vai viegli būt jaunam?"""
+1.00,0410.png,5406.png,"demonstrēja 85 valstīs, kas ir ievērojami liels skaitlis","demonstrēja 85 valstīs, kas ir ievērojami liels skaitlis"
+0.96,0412.png,5408.png,"prēmiju „Oskars”, bija viena no populārāka, it īpaši","prēmiju „Oskars"", bija viena no populārākajām, it īpaši"
+0.90,0413.png,5409.png,"sociālajos tīklos, kas uzrunāja skatītājus apmeklēt","sociālajos tīklos, kas iedrošināja skatītājus apmeklēt"
+1.00,0414.png,5410.png,"Latviju. Rezultātā sanāk, ka filmas izgudrotāju komanda","Latviju. Rezultātā, sanāk, ka filmas izgudrotāju komanda"
+1.00,0415.png,5411.png,"izdarīja labi gan sev, gan auditorijai, gan valstij.","izdarīja labi gan sev, gan auditorijai, gan valstij."
+1.00,0416.png,5412.png,"Secinājumā, tas, ka cilvēki cenšas kaut ko radīt","Secinājumā, tas, ka cilvēki cenšas kaut ko radīt"
+1.00,0417.png,5413.png,"ir ļoti svarīgi un nozīmīgi, jo cilvēka izgudrojumi,","ir ļoti svarīgi un nozīmīgi, jo cilvēka izgudrojumi,"
+1.00,0418.png,5414.png,"eksperimenti, grāmatas, filmas, žurnāli utt., palīdz iemācīties","eksperimenti, grāmatas, filmas, žurnāli utt., palīdz iemācīties"
+0.98,0419.png,5415.png,"kaut ko jaunu, labāk kaut ko saprast, ieraudzīt kādu","kaut ko jaunu, labāk kaut ko saprast, ieraudzīt kāda"
+1.00,0420.png,5416.png,"pieredzi un neatkārtot vairāk tādas kļūdas. Galvenais,","pieredzi un neatkārtot vairāk tādas kļūdas. Galvenais,"
+1.00,0421.png,5417.png,"manuprāt, lai to neaizstāj mākslīgais intelekts, jo tad","manuprāt, lai to neaizstāj mākslīgais intelekts, jo tad"
+0.99,0422.png,5418.png,tas viss nebūs tik cilvēcisks un patīkamas.,tas viss nebūs tik cilvēcisks un patīkams.
+1.00,0423.png,3096.png,Cilvēkam ir vienmēr bijusi tieksme radīt. Māksla bija,"Cilvēkam ir vienmēr bijusi tieksme radīt, Māksla bija"
+1.00,0423.png,5439.png,Cilvēkam ir vienmēr bijusi tieksme radīt. Māksla bija,"Cilvēkam ir vienmēr bijusi tieksme radīt, Māksla bija"
+0.98,0424.png,3097.png,kopā ar sabiedrību no tās rašanās visādos veidos. No klints,kopā ar sabiedrību no tās rāšanās visādos veidos. No klints
+1.00,0424.png,5440.png,kopā ar sabiedrību no tās rašanās visādos veidos. No klints,kopā ar sabiedrību no tās rašanās visādos veidos. No klints
+1.00,0425.png,3098.png,zīmējumiem līdz mūsdienu mākslai - cilvēkam vienmēr ir bijusi,zīmējumiem līdz mūsdienu mākslai - cilvēkam vienmēr ir bijusi
+1.00,0425.png,5441.png,zīmējumiem līdz mūsdienu mākslai - cilvēkam vienmēr ir bijusi,zīmējumiem līdz mūsdienu mākslai - cilvēkam vienmēr ir bijusi
+1.00,0426.png,5444.png,"Māksla ir izcils rīks, kas palīdz dokumentēt cilvēces","Māksla ir izcils rīks, kas palīdz dokumentēt cilvēces"
+0.98,0427.png,5445.png,"vēsturi un pieredzi, saglabāt un nodot tas nākamajām paaudzēm.","vēsturi un pieredzi, saglabāt un nodot tās nākamajām paaudzēm."
+1.00,0427.png,3099.png,"vēsturi un pieredzi, saglabāt un nodot tas nākamajām paaudzēm.","vēsturi un pieredzi, saglabāt un nodot tas nākamajām paaudzēm."
+1.00,0428.png,3100.png,"Dažas mākslas izpausmes var palīdzēt uzkrāt pieredzi, veidot","Dažas mākslas izpausmes var palīdzēt uzkrāt pieredzi, veidot"
+1.00,0428.png,5446.png,"Dažas mākslas izpausmes var palīdzēt uzkrāt pieredzi, veidot","Dažas mākslas izpausmes var palīdzēt uzkrāt pieredzi, veidot"
+0.95,0429.png,3101.png,"priekšstātu par pasauli, kā arī neatkārtot pagātnes kļūdas. Piemēram,","priekšstatu par pasauli, kā arī neatkrātot pagatnes kļūdas. Piemēram,"
+0.98,0429.png,5447.png,"priekšstātu par pasauli, kā arī neatkārtot pagātnes kļūdas. Piemēram,","priekšstatu par pasauli, kā arī neatkārtot pagātnes kļūdas. Piemēram,"
+0.85,0430.png,4424.png,Jura Podnieka 1986. gada dokumentālā filma „Vai viegli būt,"¤ , Jura Podnieka dokumentālā filma „Vai, viegli būt jaunam?"
+0.86,0430.png,3082.png,Jura Podnieka 1986. gada dokumentālā filma „Vai viegli būt,"¤ , Jura Podnieka dokumentālā filma, Vai viegli būt jauna"
+0.98,0430.png,3102.png,Jura Podnieka 1986. gada dokumentālā filma „Vai viegli būt,"Jura Podnieka 1986. gada dokumentālā filma ,,Vai viegli but"
+0.98,0430.png,5448.png,Jura Podnieka 1986. gada dokumentālā filma „Vai viegli būt,Jura Podnieka 1988. gada dokumentālā filma „Vai viegli būt
+1.00,0431.png,5449.png,"jaunam?”, kas stāsta par jauniešu izvēlēm un grūtībām, doku-","jaunam?"", kas stāsta par jauniešu izvēlēm un grūtībām, doku-"
+1.00,0432.png,3103.png,"mentē gan latviešu tautas Atmodu, gan jauniešu vēlmi pro-","mentē gan latviešu tautas Atmodu, gan jauniešu vēlmi pro-"
+1.00,0432.png,5450.png,"mentē gan latviešu tautas Atmodu, gan jauniešu vēlmi pro-","mentē gan latviešu tautas Atmodu, gan jauniešu vēlmi pro-"
+1.00,0433.png,3104.png,"testēt un izteikt neapmierinātību, gan arī jauniešu sajūtu, ka","testēt un izteikt neapmierinātību, gan arī jauniešu sajūtu, ka"
+1.00,0433.png,5451.png,"testēt un izteikt neapmierinātību, gan arī jauniešu sajūtu, ka","testēt un izteikt neapmierinātību, gan arī jauniešu sajūtu, ka"
+0.98,0434.png,3105.png,nākotne ir nenoteikta un nesaprotama. Tāds pieredzes „arhīvs” palīdz,"nākotne ir nenoteikta un nesaprotama. Tāds pieredzes ,,arhīvs"" palidz"
+1.00,0434.png,5452.png,nākotne ir nenoteikta un nesaprotama. Tāds pieredzes „arhīvs” palīdz,"nākotne ir nenoteikta un nesaprotama. Tāds pieredzes „arhīvs"" palīdz"
+1.00,0435.png,3106.png,"atcerēties tik neparastu laiku, kā arī dod iespēju mūsdienu","atcerēties tik neparastu laiku, kā arī dod iespēju mūsdienu"
+1.00,0435.png,5453.png,"atcerēties tik neparastu laiku, kā arī dod iespēju mūsdienu","atcerēties tik neparastu laiku, kā arī dod iespēju mūsdienu"
+1.00,0436.png,3107.png,jauniešiem redzēt dzīvi caur 80. gadu jauniešu acīm un,jauniešiem redzēt dzīvi caur 80. gadu jauniešu acīm un
+1.00,0436.png,5454.png,jauniešiem redzēt dzīvi caur 80. gadu jauniešu acīm un,jauniešiem redzēt dzīvi caur 80. gadu jauniešu acīm un
+0.96,0438.png,5456.png,Māksla arī apmierina cilvēka tieksmi pie skaistā. Cilvē-,Māksla arī apmierina cilvēka tieksmi pēc skaistā. Cilvē-
+1.00,0438.png,3108.png,Māksla arī apmierina cilvēka tieksmi pie skaistā. Cilvē-,Māksla arī apmierina cilvēka tieksmi pie skaistā. Cilvē-
+0.97,0439.png,3109.png,kam ir raksturīga vēlme ¤ uzturēties estētiski apmierino-,kam ir raksturīga vēlme ¤ uzturētis estētiski apmierina
+1.00,0439.png,5457.png,kam ir raksturīga vēlme ¤ uzturēties estētiski apmierino-,kam ir raksturīga vēlme ¤ uzturēties estētiski apmierino-
+1.00,0440.png,3110.png,šā vidē un radīt to. Māksla palīdz apmierināt cilvēka,šā vidē un radīt to. Māksla palīdz apmierināt cilvēka
+1.00,0440.png,5458.png,šā vidē un radīt to. Māksla palīdz apmierināt cilvēka,šā vidē un radīt to. Māksla palīdz apmierināt cilvēka
+1.00,0441.png,3111.png,"garīgās vajadzības, tāpēc tieksme radīt to ir pašsaprotama.","garīgās vajadzības, tāpēc tieksme radīt to ir pašsaprotama."
+1.00,0441.png,5459.png,"garīgās vajadzības, tāpēc tieksme radīt to ir pašsaprotama.","garīgās vajadzības, tāpēc tieksme radīt to ir pašsaprotama."
+1.00,0442.png,3112.png,Brīnišķīgs piemērs tam ir milzīgs muzeju skaits visā,Brīnišķīgs piemērs tam ir milzīgs muzeju skaits visā
+1.00,0442.png,5460.png,Brīnišķīgs piemērs tam ir milzīgs muzeju skaits visā,Brīnišķīgs piemērs tam ir milzīgs muzeju skaits visā
+0.98,0443.png,5461.png,pasaulē. Tādas nozīmīgas mākslai vietas kā Luvra Pārīzē,pasaulē. Tādas nozīmīgas mākslai vietas kā Luvra Parīzē
+0.99,0443.png,3113.png,pasaulē. Tādas nozīmīgas mākslai vietas kā Luvra Pārīzē,"pasaulē. Tādas nozīmīgas mākslai vietas kā Luvr, Pārīzē"
+0.97,0444.png,3114.png,vai Nacionālais Mākslas muzejs Rīgā kalpo par glabātuvi,vai Nacionālais Mākslas muzejs Rīgā kalpo par glābtuvi
+1.00,0444.png,5462.png,vai Nacionālais Mākslas muzejs Rīgā kalpo par glabātuvi,vai Nacionālais Mākslas muzejs Rīgā kalpo par glabātuvi
+0.98,0445.png,5463.png,"skaistajam visā pasaulē un no visiem laikiem, palīdz","skaistajām visā pasaulē un no visiem laikiem, palīdz"
+1.00,0446.png,5422.png,un veidu izglītot vai pat brīdināt lasītājus. Grāmatas ir,un veidu izglītot vai pat brīdināt lasītājus. Grāmatas ir
+1.00,0447.png,5423.png,"pieredzes un stāstu krātuve, kas palīdz nokļūt citā laikā vai","pieredzes un stāstu krātuve, kas palīdz nokļūt citā laikā vai"
+1.00,0448.png,5424.png,izjust citu cilvēku emocijas. Tādas grāmatas kā Reija Bredberija,izjust citu cilvēku emocijas. Tādas grāmatas kā Reija Bredberija
+1.00,0449.png,5425.png,"„451° pēc Fārenheita” vai Džordža Orvela „1984”, kas atspoguļo","„451° pēc Fārenheita"" vai Džordža Orvela „1984"", kas atspoguļo"
+1.00,0450.png,5426.png,"antiutopijas sabiedrību, kurā cilvēku pamattiesības uz vārda","antiutopijas sabiedrību, kurā cilvēku pamattiesības uz vārda"
+1.00,0451.png,5427.png,"brīvību tiek ierobežotas, ir kā pamācība, kas palīdz saprast","brīvību tiek ierobežotas, ir kā pamācība, kas palīdz saprast"
+0.93,0452.png,5428.png,pieņemamā un atļautā robežas. Šo rakstnieku rādītās alū-,pieņemamā un atļautā robežas. 275 Šo rakstnieku radītās ilū-
+1.00,0453.png,5429.png,"zijas uz sabiedrību izpēta cilvēku robežas, ¤ palīdz neatkār-","zijas uz sabiedrību izpēta cilvēku robežas, ¤ palīdz neatkār-"
+0.87,0454.png,5430.png,tot pagātnes kļūdas un ne ¤ jaunas.,tot pagātnes kļūdas un nedarīt jaunas. 292
+1.00,0455.png,5431.png,Cilvēka tieksme radīt ir pašsaprotama un dabiska.,Cilvēka tieksme radīt ir pašsaprotama un dabiska.
+1.00,0456.png,5432.png,"¤ ¤ Tā palīdz izveidot sev apkārt vidi, kas balstās uz","¤ Tā palīdz izveidot sev apkārt vidi, kas balstās uz"
+1.00,0457.png,5433.png,"cieņu pret pagātni un vēsturi, izglītotu sabiedrību un","cieņu pret pagātni un vēsturi, izglītotu sabiedrību un"
+1.00,0458.png,5434.png,apmierināto vajadzību pēc skaistā. Cilvēka vēlme radīt,apmierināto vajadzību pēc skaistā. Cilvēka vēlme radīt
+1.00,0459.png,5435.png,attīsta ¤ sabiedrību un virza to uz priekšu.,attīsta ¤ sabiedrību un virza to uz priekšu.
+1.00,0461.png,0472.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,3072.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,3095.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,4304.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,4330.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,4358.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,4384.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,4411.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,4438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,4465.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,4492.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,4550.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,4634.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,4860.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt.
+1.00,0461.png,4901.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0461.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0462.png,5341.png,Jebkuram cilvēkam ikdienā parādās kāda jauna problēma. Kad šīs problēmas,Jebkuram cilvēkam ikdienā parādās kāda jauna problēma. Kad šīs problēmas
+0.98,0463.png,5342.png,"sakrājas, ir grūti saprast, ko darīt un kur gūt atbalstu. Par laimu, ir mākslinieki,","sakrājas, ir grūti saprast, ko darīt un kur gūt atbalstu. Par laimi, ir mākslinieki,"
+0.98,0464.png,5343.png,kas cenšas dot šo atbalstu ar saviem darbiem. Tas var tikt ¤ veidots ar komisku,kas cenšas dot šo atbalstu ar saviem darbiem. Tas var tikt ¤ veids ar komisku
+1.00,0465.png,5346.png,"Viens no populārākajiem veidiem, kā cilvēki cenšas atrisināt savas problēmas, ir","Viens no populārākajiem veidiem, kā cilvēki cenšas atrisināt savas problēmas, ir"
+0.94,0466.png,5347.png,¤ komisko tajā. Andra Kalnoza grāmata „Kalendārs mani sauc” ir,"¤ komisko tēlā. Andra Kalnozola grāmata ""Kalendārs mani sauc"" ir"
+0.99,0467.png,5348.png,"spožs piemērs. Grāmatā tiek atspoguļots vīriets ar mentālajām problēmām,","¤ spožs piemērs. Grāmatā tiek atspoguļots ¤ vīrietis ar mentālajām problēmām,"
+0.95,0468.png,5349.png,"kas traucē viņa ikdienā. Andris izlēma šo grāmatu, ar tik nopietnu tematu","kas traucē viņa ikdienā. Autors izlēma šo grāmatu, ar tik nopietnu tematu"
+0.95,0469.png,5350.png,"veidot ar ļoti daudz komēdijas aspektiem, paslēpjot drūm domu aiz","veidot ar ļoti daudz komēdijas aspektiem, ¤ noslēpjot drūmo domu aiz"
+1.00,0470.png,5351.png,"jokiem. Šādā veidā, lasot grāmatu, lasītājs, kas ¤ varbūt ir līdzīgā","jokiem. Šādā veidā, lasot grāmatu, lasītājs, kas ¤ varbūt ir līdzīgā"
+1.00,0472.png,3072.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,3095.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,4304.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,4330.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,4358.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,4384.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,4411.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,4438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,4465.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,4492.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,4550.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,4634.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,4860.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt.
+1.00,0472.png,4901.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0472.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,0500.png,5217.png,"atpazīstamību, darot labumu cilvēcei. Tas var būt arī saistīts","atpazīstamību, darot labumu cilvēcei. Tas var būt arī saistīts"
+1.00,0501.png,5218.png,ar bailēm no nāves un vēlmi atstāt kaut ko pēc sevis. Es ļoti,ar bailēm no nāves un vēlmi atstāt kaut ko pēc sevis. Es ļoti
+1.00,0502.png,5219.png,"baidos nomirt un, ja es fiziski nevaru palikt šeit, es gribētu","baidos nomirt un, ja es fiziski nevaru palikt šeit, es gribētu"
+0.98,0503.png,5220.png,"vismaz palikt atmiņā, un ar to pašu mērķi, vairāki cilvēki rada.","vismaz palikt atmiņā, un ar to pašu mērķi, vairāki cilvēki radā."
+0.93,0504.png,5221.png,Juris Podnieks kļuva pazīstams ar savu 1986. gadā filmu „Vai,Juris Podnieks kļuva pazīstams ar savu 1986. gadā uzņemto filmu „Vai
+0.93,0505.png,5222.png,viegli būt jaunam?” Filma izraisīja milzīgu interesi un pateicību?,"viegli būt jaunam?"". Filma izraisīja milzīgu interesi un patikšanu?"
+0.94,0506.png,5223.png,"skatītājiem, un pat pēc Podnieks 1992. gadā Jāņos noslīka","skatītājiem, un pat pēc tam, kad Podnieks 1992. gadā Jāņos noslīka"
+0.97,0507.png,5224.png,"Zvirgzdu ezerā, cilvēki turpina viņu atcerēties ar vislabākām atmiņām.","Zvirgzdu ezerā, cilvēki turpinā viņu atcerēties ar vislabākajām atmiņām."
+1.00,0508.png,5225.png,"Es uzskatu, ka cilvēks ir dzīvs, kamēr paliek atmiņā un radīšana","Es uzskatu, ka cilvēks ir dzīvs, kamēr paliek atmiņā un radīšana"
+0.91,0509.png,5226.png,"ir viens no labākiem veidiem, kā to panākt.","ir viens no labākajiem veidiem, kā to panākt. viņus"
+0.95,0510.png,5227.png,Spēja radīt raksturo cilvēkus un padara ¤ atšķirīgus no,Spēja radīt raksturo cilvēkus un padara viņus atšķirīgus no
+1.00,0511.png,5228.png,"jebkuras citas būtnes. Mēs esam īpaši ar to, ka varam un gribam","jebkuras citas būtnes. Mēs esam īpaši ar to, ka varam un gribam"
+1.00,0512.png,5229.png,"radīt, attīstot gan sevi, gan pasauli kopumā. Cilvēks cenšas radīt,","radīt, attīstot gan sevi, gan pasauli kopumā. Cilvēks cenšas radīt,"
+0.99,0513.png,5230.png,"lai atvieglot dzīvi sev un citiem, justies efektīvs un produktīvs,","lai atvieglotu dzīvi sev un citiem, justies efektīvs un produktīvs,"
+0.98,0514.png,5231.png,kļūt pazistāms un palikt atmiņā pat pēc nāves un pieradīt sev,kļūt pazīstāms un palikt atmiņā pat pēc nāves un pieradīt sev
+1.00,0515.png,5261.png,pateikt. Režisors Juris Podnieks ar savu dokumentā-,pateikt. Režisors Juris Podnieks ar savu dokumentā-
+0.96,0516.png,5262.png,lu filmu „Vai viegli būt jaunam?” stingri ietek-,"lu filmu „Vai viegli būt jaunam?"" stipri ietek-"
+1.00,0517.png,5263.png,mēja sabiedrību tajā laikā. Lai savāktu nepie-,mēja sabiedrību tajā laikā. Lai savāktu nepie-
+0.97,0518.png,5264.png,"ciešamo filmai materiālu, viņi iedziļinājās","ciešamo filmai materiālu, viņš ¤ iedziļinājās"
+1.00,0519.png,5265.png,"katra jaunieša stāstā, kas padara filmu dzīvāku","katra jaunieša stāstā, kas padara filmu dzīvāku"
+1.00,0520.png,5266.png,un radošāku. Un tas radošums un spēja atklāti,un radošāku. Un tas radošums un spēja atklāti
+0.88,0521.png,5267.png,stāstīt par slēptām šaubām un problēmām tiks,"stāstīt par slēptām sāpēm un problēmām tika,"
+0.96,0522.png,5269.png,tajā laikā sabiedrību un apmierināt savas garīgās,"tajā laikā sabiedribu un apmierināt savas garīgā,"
+1.00,0523.png,5270.png,vērtības un vajadzības runāt atklāti bija režisora,vērtības un vajadzības runāt atklāti bija režisora
+1.00,0524.png,5271.png,Jura Podnieka galvenā cerība un vēlme.,Jura Podnieka galvenā cerība un vēlme.
+1.00,0525.png,5272.png,"Jaunas idejas, kā arī veidi, kā tās izteikt un","Jaunas idejas, kā arī veidi, kā tās izteikt un"
+0.97,0526.png,5273.png,"paradīt, veido cilvēka personību ¤ ¤ un","parādīt, veido cilvēka personību ¤ un"
+1.00,0527.png,5274.png,palīdz atklāt to no dažādām pusēm. Daudzi,palīdz atklāt to no dažādām pusēm. Daudzi
+0.97,0529.png,5276.png,savas idējas caur dažādām prizmām un stiliem.,savas idejas caur dažādām prizmām un stiliem.
+1.00,0530.png,5277.png,"Piemēram, Nora ¤ Ikstena savā grāmatā „Mātes","Piemēram, Nora Ikstena savā grāmatā „Mātes"
+0.99,0531.png,5278.png,"piens” izmanto reālistisku stāstījuma, veidu, atspogu-","piens"" izmanto reālistisku stāstījuma veidu, atspoguļ-"
+1.00,0532.png,5279.png,lojot varoņa pārdomas un ikdienas dzīvi. Savukārt,lojot varoņa pārdomas un ikdienas dzīvi. Savukārt
+0.94,0533.png,5280.png,"grāmatā „Jōna” viņas stilistika, pilnībā mainījās","grāmatā „Jona"" viņas stilistika pilnībā mainīja"
+0.90,0534.png,5281.png,"uz simbolismu, radošumu un alegorijām. Pēc manām","uz simbolismu, radošumu un alegorijām. Manuprāt"
+1.00,0535.png,5282.png,"domām, meklēt jaunus izpausmes veidus un stilus","domām, meklēt jaunus izpausmes veidus un stilus"
+1.00,0536.png,5283.png,ir ļoti noderīgi katram radošam cilvēkam. Tas ne tikai,ir ļoti noderīgi katram radošam cilvēkam. Tas ne tikai
+0.88,0828.png,1840.png,2.) Seno Austrumu civilizācijas un dabas vide,2. Seno austrumu civilizācijas un dabas varenā loma
+1.00,0829.png,1846.png,3.) Sengrieķu pasaule: polisas un demokrātija,3. ¤ Sengrieķu pasaule: polisas un demokrātija
+1.00,0830.png,1851.png,4.) Senā Roma: republika vai impērija?,4. Senā roma: Republika vai Impērija
+1.00,0831.png,1856.png,5.) Senās pasaules mantojums mums apkārt,5. Senās pasaules mantojums mums apkārt.
+1.00,0833.png,1445.png,No medniekiem līdz zemkopjiem:,no medniekiem līdz zemkopjiem
+1.00,0833.png,2491.png,No medniekiem līdz zemkopjiem:,No medniekiem līdz zemkopjiem
+0.87,0834.png,3202.png,Neolītiskā revolūcija,Neolītiskā revolūcija - Pāreja
+0.90,0834.png,2721.png,Neolītiskā revolūcija,neolītisko revolūciju.
+0.93,0834.png,1246.png,Neolītiskā revolūcija,Kas - Neolītiskā revolūcija
+0.95,0834.png,1231.png,Neolītiskā revolūcija,Neolītiska revolūcija.
+1.00,0834.png,1864.png,Neolītiskā revolūcija,Neolītiskā revolūcija
+1.00,0834.png,2249.png,Neolītiskā revolūcija,Neolītiskā revolūcija
+1.00,0834.png,2492.png,Neolītiskā revolūcija,NEOLĪTISKĀ REVOLŪCIJA
+1.00,0834.png,3498.png,Neolītiskā revolūcija,Neolītiskā revolūcija
+0.85,0881.png,3001.png,Secinājums: neolītisko revolūciju var uzskatīt par vienu,1) Vai neolītisko revolūciju var uzskatīt par vienu no
+1.00,0900.png,2563.png,Mazākas mobilas grupas,"Mazākas, mobilas grupas"
+1.00,0948.png,2117.png,Senā Roma: republika vai impērija?,Senā Roma: republika vai impērija?
+1.00,0948.png,3495.png,Senā Roma: republika vai impērija?,* Senā Roma: republika vai impērija?
+1.00,0948.png,3504.png,Senā Roma: republika vai impērija?,Senā Roma: republika vai impērija?
+0.91,0976.png,1101.png,"Romanizācijai bija gan pozitīvas, gan negatīvas sekas. Pozitīvi","Romanizācijai bijai gan pozitīvas, gan negatīvas sekas. Romieši"
+0.95,1054.png,2026.png,Vai civilizācijas būtu radušās bez lielajām,Vai civilizācijas būtu radušās bez lielajām upēm?
+1.00,1083.png,3137.png,"pieņem tautas sapulce, kurā balsot varēja visi vienkāršie pilsoņi.","pieņem tautas sapulce, kurā balsot varēja visi vienkāršie pilsoņi."
+0.90,1120.png,2118.png,Romas republika (509. g.p.m.ē. - 27. g.p.m.ē,Romas republikas laikā (509.g.p.m.ē - 27.g.p.m.ē)
+0.87,1224.png,2588.png,svarīgākajiem notikumiem cilvēces vēsturē?,"svarīgākajiem notikumiem cilvēces vēsturē, jo tā mainīja"
+1.00,1224.png,3002.png,svarīgākajiem notikumiem cilvēces vēsturē?,svarīgākajiem notikumiem cilvēces vēsturē?
+0.88,1231.png,1246.png,Neolītiska revolūcija.,Kas - Neolītiskā revolūcija
+0.90,1231.png,2721.png,Neolītiska revolūcija.,neolītisko revolūciju.
+0.95,1231.png,1864.png,Neolītiska revolūcija.,Neolītiskā revolūcija
+0.95,1231.png,2249.png,Neolītiska revolūcija.,Neolītiskā revolūcija
+0.95,1231.png,2492.png,Neolītiska revolūcija.,NEOLĪTISKĀ REVOLŪCIJA
+0.95,1231.png,3498.png,Neolītiska revolūcija.,Neolītiskā revolūcija
+0.91,1235.png,1237.png,"Savācēj saimniecība bija saimniekošanas tips, kurā","ražotāj saimniecība bija saimniekošanas tips, kurā"
+0.93,1246.png,1864.png,Kas - Neolītiskā revolūcija,Neolītiskā revolūcija
+0.93,1246.png,2249.png,Kas - Neolītiskā revolūcija,Neolītiskā revolūcija
+0.93,1246.png,2492.png,Kas - Neolītiskā revolūcija,NEOLĪTISKĀ REVOLŪCIJA
+0.93,1246.png,3498.png,Kas - Neolītiskā revolūcija,Neolītiskā revolūcija
+1.00,1254.png,2717.png,(Auglīgajā pusmēnesī),auglīgajā pusmēnesī
+1.00,1352.png,2220.png,27. g.p. m.ē. Augusts kļuva par,27. g. p.m.ē Augusts kļuva par
+0.97,1369.png,2303.png,"• Valdis Klišāns - „Vēsture vidusskolai. I daļa""",• Valdis Klišāns - vēsture vidusskolai - 1. daļa
+0.86,1374.png,1380.png,"• Encyclopaedia Britannica Editors - „Despotism"" (britannica.com)","• Encyclopaedia Britannica Editors - „Solon"", „Hellenism"" (britannica.com)"
+0.89,1374.png,1378.png,"• Encyclopaedia Britannica Editors - „Despotism"" (britannica.com)","• Encyclopaedia Britannica Editors - „Athens"" (britannica.com)"
+0.91,1374.png,1379.png,"• Encyclopaedia Britannica Editors - „Despotism"" (britannica.com)","• Encyclopaedia Britannica Editors - „Sparta"" (britannica.com)"
+0.94,1374.png,1377.png,"• Encyclopaedia Britannica Editors - „Despotism"" (britannica.com)","• Encyclopaedia Britannica Editors - „Polis"" (britannica.com)"
+0.90,1377.png,1380.png,"• Encyclopaedia Britannica Editors - „Polis"" (britannica.com)","• Encyclopaedia Britannica Editors - „Solon"", „Hellenism"" (britannica.com)"
+0.91,1377.png,1378.png,"• Encyclopaedia Britannica Editors - „Polis"" (britannica.com)","• Encyclopaedia Britannica Editors - „Athens"" (britannica.com)"
+0.91,1377.png,1379.png,"• Encyclopaedia Britannica Editors - „Polis"" (britannica.com)","• Encyclopaedia Britannica Editors - „Sparta"" (britannica.com)"
+0.89,1378.png,1380.png,"• Encyclopaedia Britannica Editors - „Athens"" (britannica.com)","• Encyclopaedia Britannica Editors - „Solon"", „Hellenism"" (britannica.com)"
+0.92,1378.png,1379.png,"• Encyclopaedia Britannica Editors - „Athens"" (britannica.com)","• Encyclopaedia Britannica Editors - „Sparta"" (britannica.com)"
+1.00,1445.png,2491.png,no medniekiem līdz zemkopjiem,No medniekiem līdz zemkopjiem
+1.00,1472.png,3226.png,Savācējsaimniecība,Savācējsaimniecība
+1.00,1472.png,3570.png,Savācējsaimniecība,Savācējsaimniecība
+1.00,1477.png,1930.png,Ražotājsaimniecība,ražotājsaimniecība.
+1.00,1477.png,2532.png,Ražotājsaimniecība,Ražotājsaimniecība
+1.00,1477.png,3227.png,Ražotājsaimniecība,Ražotājsaimniecība
+1.00,1477.png,3571.png,Ražotājsaimniecība,Ražotājsaimniecība
+1.00,1478.png,2536.png,Zemkopība un lopkopība,Zemkopība un lopkopība
+1.00,1478.png,2748.png,Zemkopība un lopkopība,Zemkopība un lopkopība
+1.00,1684.png,2668.png,republika vai impērija?,republika vai impērija?
+1.00,1684.png,3039.png,republika vai impērija?,republika vai impērija?
+0.87,1864.png,3202.png,Neolītiskā revolūcija,Neolītiskā revolūcija - Pāreja
+0.90,1864.png,2721.png,Neolītiskā revolūcija,neolītisko revolūciju.
+1.00,1864.png,2249.png,Neolītiskā revolūcija,Neolītiskā revolūcija
+1.00,1864.png,2492.png,Neolītiskā revolūcija,NEOLĪTISKĀ REVOLŪCIJA
+1.00,1864.png,3498.png,Neolītiskā revolūcija,Neolītiskā revolūcija
+1.00,1930.png,2532.png,ražotājsaimniecība.,Ražotājsaimniecība
+1.00,1930.png,3227.png,ražotājsaimniecība.,Ražotājsaimniecība
+1.00,1930.png,3571.png,ražotājsaimniecība.,Ražotājsaimniecība
+0.93,1951.png,2468.png,Seno austrumu civilizācijas,Seno Austrumu civilizācijas deva
+0.98,1951.png,2593.png,Seno austrumu civilizācijas,SENO AUSTRUMU CIVILIZĀCIJA
+0.88,1966.png,2322.png,Senās Ēģiptes piemineklis - Sfinkss,• Senās Ēģiptes piemineklis - Sfinkss - apollo.lv.
+1.00,2091.png,2409.png,Atēnu demokrātija izveidojās,Atēnu demokrātija izveidojās
+1.00,2117.png,3495.png,Senā Roma: republika vai impērija?,* Senā Roma: republika vai impērija?
+1.00,2117.png,3504.png,Senā Roma: republika vai impērija?,Senā Roma: republika vai impērija?
+1.00,2226.png,3496.png,Senās pasaules mantojums mums apkārt,* Senās pasaules mantojums mums apkārt
+1.00,2226.png,3506.png,Senās pasaules mantojums mums apkārt,Senās pasaules mantojums mums apkārt
+1.00,2226.png,3508.png,Senās pasaules mantojums mums apkārt,Senās pasaules mantojums mums apkārt
+0.87,2249.png,3202.png,Neolītiskā revolūcija,Neolītiskā revolūcija - Pāreja
+0.90,2249.png,2721.png,Neolītiskā revolūcija,neolītisko revolūciju.
+1.00,2249.png,2492.png,Neolītiskā revolūcija,NEOLĪTISKĀ REVOLŪCIJA
+1.00,2249.png,3498.png,Neolītiskā revolūcija,Neolītiskā revolūcija
+0.86,2468.png,3500.png,Seno Austrumu civilizācijas deva,"Seno Austrumu civilizācijas, dabas vide"
+0.91,2468.png,2593.png,Seno Austrumu civilizācijas deva,SENO AUSTRUMU CIVILIZĀCIJA
+0.87,2492.png,3202.png,NEOLĪTISKĀ REVOLŪCIJA,Neolītiskā revolūcija - Pāreja
+0.90,2492.png,2721.png,NEOLĪTISKĀ REVOLŪCIJA,neolītisko revolūciju.
+1.00,2492.png,3498.png,NEOLĪTISKĀ REVOLŪCIJA,Neolītiskā revolūcija
+1.00,2532.png,3227.png,Ražotājsaimniecība,Ražotājsaimniecība
+1.00,2532.png,3571.png,Ražotājsaimniecība,Ražotājsaimniecība
+0.95,2534.png,2746.png,"Medības, zveja un savvaļas",Medības; zveja; savvaļas
+1.00,2536.png,2748.png,Zemkopība un lopkopība,Zemkopība un lopkopība
+0.92,2587.png,3221.png,Tāpēc neolītisko revolūciju var uzskatīt par vienu no,"Jā, neolītisko revolūciju var uzskatīt par vienu"
+0.87,2588.png,3002.png,"svarīgākajiem notikumiem cilvēces vēsturē, jo tā mainīja",svarīgākajiem notikumiem cilvēces vēsturē?
+1.00,2668.png,3039.png,republika vai impērija?,republika vai impērija?
+0.90,2721.png,3498.png,neolītisko revolūciju.,Neolītiskā revolūcija
+0.86,2934.png,4080.png,PĀRVALDES MODEĻU SALĪDZINĀJUMS,Romas divu pārvaldes modeļu salīdzinājums
+1.00,3072.png,3095.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,4304.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,4330.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,4358.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,4384.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,4411.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,4438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,4465.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,4492.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,4550.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,4634.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,4860.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt.
+1.00,3072.png,4901.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3072.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3075.png,4417.png,sevi un kā mēs izdzīvojām mūsu pasaulē.,"sevi, un kā mēs izdzīvojām mūsu pasaulē."
+0.96,3076.png,4418.png,Izdzīvot un pielāgoties cilvēkiem sākotnē noteikti,"Izdzīvot un pielāgoties, cilvēkiem, sākotnē noteikti bija"
+0.99,3077.png,4419.png,"grūti. Tagad tas ir reizēm vieglāk nekā bija agrāk, pateicotie","grūti. Tagad, tas ir reizēm vieglāk, nekā bija agrāk, pateicoties"
+0.98,3078.png,4420.png,jaunām tehnoloģijām. Visu jauno tehnoloģiju rāšanās.,"jaunām tehnoloģijām. Visu jauno tehnoloģiju rašanās,"
+1.00,3079.png,4421.png,ir saistīta ar kādiem būtiskiem un ikdienišķiem,ir saistīta ar kādiem būtiskiem un ikdienišķiem
+0.94,3080.png,4422.png,"problēmām, ar kuram saskarās cilvēks, un tas ir radī","problēmām, ar kuram, saskarās cilvēks, un ¤ tās ir radītas"
+0.96,3081.png,4423.png,"lai tās atrisinātu un padarītu cilvēka dzīvi ērtāku, piemēram","lai tās atrisinātu un, izdarītu cilvēka dzīvi ¤ ērtāku, piemēram,"
+0.86,3082.png,5448.png,"¤ , Jura Podnieka dokumentālā filma, Vai viegli būt jauna",Jura Podnieka 1988. gada dokumentālā filma „Vai viegli būt
+0.99,3082.png,4424.png,"¤ , Jura Podnieka dokumentālā filma, Vai viegli būt jauna","¤ , Jura Podnieka dokumentālā filma „Vai, viegli būt jaunam?"
+0.88,3083.png,4425.png,"1986. gadā, kurā ir stastīts par tājā laikā 18.gadigiem jaun","1986. gadā"", kurā ir stāstīts par tajā laikā 18 gadīgiem; jauniešiem"
+0.94,3084.png,4426.png,"un parāda viņas u problēmas, kuras pavisam atšķīras","un ¤ parāda viņas problēmas, kuras pavisam atšķiras no"
+0.96,3085.png,4427.png,"mūsu, jo tajā laikā tehnoloģijas vēl nebija attīstītas, A","mūsu, jo tajā laikā tehnoloģijas vēl nebija attīstītas tik"
+1.00,3086.png,4428.png,"stipri. Var teikt, ka tehnoloģijas ir svarīgs faktors,","stipri. Var teikt, ka tehnoloģijas ir svarīgs faktors,"
+1.00,3087.png,4429.png,"Kāpēc cilvēks rada, bet, kas ir vēl?","kāpēc cilvēks rada, bet, kas ir vēl?"
+0.91,3089.png,4431.png,"Jau no bērnības cilvēks, sāk sapņot, viņam var ¤","Jau no bērnības cilvēks sāk sapņot, viņam var rasties"
+0.87,3090.png,4432.png,"dažādas idējas par to, ko viņa gribētu izdarīt dri","dažādas, idejas par to, ko viņš gribētu izdarīt dzīves"
+1.00,3091.png,4433.png,"laikā. Lai to spētu izdarīt, ¤ dažiem cilvēkiem jārada","laikā. Lai, to spētu izdarīt, ¤ dažiem cilvēkiem jārada"
+0.97,3092.png,4434.png,"kaut kas jaunu, lai tas varētu viņiem palīdzēt. ¤","kaut kas jauns, lai, tas varētu viņiem palīdzēt. ¤"
+0.94,3093.png,4436.png,"par ļoti gūdru detentīvu Šerlaku Holmsu, ¤ ¤",par ļoti gūdru detektīvu Šerloku Holmsu.. ¤ ¤
+1.00,3095.png,4304.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,4330.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,4358.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,4384.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,4411.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,4438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,4465.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,4492.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,4550.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,4634.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,4860.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt.
+1.00,3095.png,4901.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3095.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,3096.png,5439.png,"Cilvēkam ir vienmēr bijusi tieksme radīt, Māksla bija","Cilvēkam ir vienmēr bijusi tieksme radīt, Māksla bija"
+0.98,3097.png,5440.png,kopā ar sabiedrību no tās rāšanās visādos veidos. No klints,kopā ar sabiedrību no tās rašanās visādos veidos. No klints
+1.00,3098.png,5441.png,zīmējumiem līdz mūsdienu mākslai - cilvēkam vienmēr ir bijusi,zīmējumiem līdz mūsdienu mākslai - cilvēkam vienmēr ir bijusi
+0.98,3099.png,5445.png,"vēsturi un pieredzi, saglabāt un nodot tas nākamajām paaudzēm.","vēsturi un pieredzi, saglabāt un nodot tās nākamajām paaudzēm."
+1.00,3100.png,5446.png,"Dažas mākslas izpausmes var palīdzēt uzkrāt pieredzi, veidot","Dažas mākslas izpausmes var palīdzēt uzkrāt pieredzi, veidot"
+0.97,3101.png,5447.png,"priekšstatu par pasauli, kā arī neatkrātot pagatnes kļūdas. Piemēram,","priekšstatu par pasauli, kā arī neatkārtot pagātnes kļūdas. Piemēram,"
+0.96,3102.png,5448.png,"Jura Podnieka 1986. gada dokumentālā filma ,,Vai viegli but",Jura Podnieka 1988. gada dokumentālā filma „Vai viegli būt
+1.00,3103.png,5450.png,"mentē gan latviešu tautas Atmodu, gan jauniešu vēlmi pro-","mentē gan latviešu tautas Atmodu, gan jauniešu vēlmi pro-"
+1.00,3104.png,5451.png,"testēt un izteikt neapmierinātību, gan arī jauniešu sajūtu, ka","testēt un izteikt neapmierinātību, gan arī jauniešu sajūtu, ka"
+0.98,3105.png,5452.png,"nākotne ir nenoteikta un nesaprotama. Tāds pieredzes ,,arhīvs"" palidz","nākotne ir nenoteikta un nesaprotama. Tāds pieredzes „arhīvs"" palīdz"
+1.00,3106.png,5453.png,"atcerēties tik neparastu laiku, kā arī dod iespēju mūsdienu","atcerēties tik neparastu laiku, kā arī dod iespēju mūsdienu"
+1.00,3107.png,5454.png,jauniešiem redzēt dzīvi caur 80. gadu jauniešu acīm un,jauniešiem redzēt dzīvi caur 80. gadu jauniešu acīm un
+0.96,3108.png,5456.png,Māksla arī apmierina cilvēka tieksmi pie skaistā. Cilvē-,Māksla arī apmierina cilvēka tieksmi pēc skaistā. Cilvē-
+0.97,3109.png,5457.png,kam ir raksturīga vēlme ¤ uzturētis estētiski apmierina,kam ir raksturīga vēlme ¤ uzturēties estētiski apmierino-
+1.00,3110.png,5458.png,šā vidē un radīt to. Māksla palīdz apmierināt cilvēka,šā vidē un radīt to. Māksla palīdz apmierināt cilvēka
+1.00,3111.png,5459.png,"garīgās vajadzības, tāpēc tieksme radīt to ir pašsaprotama.","garīgās vajadzības, tāpēc tieksme radīt to ir pašsaprotama."
+1.00,3112.png,5460.png,Brīnišķīgs piemērs tam ir milzīgs muzeju skaits visā,Brīnišķīgs piemērs tam ir milzīgs muzeju skaits visā
+0.97,3113.png,5461.png,"pasaulē. Tādas nozīmīgas mākslai vietas kā Luvr, Pārīzē",pasaulē. Tādas nozīmīgas mākslai vietas kā Luvra Parīzē
+0.97,3114.png,5462.png,vai Nacionālais Mākslas muzejs Rīgā kalpo par glābtuvi,vai Nacionālais Mākslas muzejs Rīgā kalpo par glabātuvi
+0.98,3117.png,5467.png,"Jau kopš tā brīža, kad pirmais cilvēks spēra soli uz šis","Jau, kopš tā brīža, kad pirmais cilvēks spēra soli uz šīs"
+1.00,3119.png,5472.png,"uzskati un savas domas par citu cilvēku. Mūsdienās, kad zinātne un tehnoloģijas","uzskati un savas domas par citu cilvēku. Mūsdienās, kad zinātne, un tehnoloģijas"
+1.00,3120.png,5473.png,"ir ļoti attīstītas, mēs joprojām ne līdz galam saprotam, kas ir katra","ir ļoti attīstītas, mēs joprojām ne līdz galam saprotam, kas ir katra"
+1.00,3121.png,5474.png,cilvēka iekšējā daba. Kas mūs veido? Kāpēc tā ir tik mainīga?,cilvēka iekšējā daba. Kas mūs veido? ¤ Kāpēc tā ir tik mainīga?
+1.00,3122.png,5475.png,"Pasaule nestāv uz vietas, tā mainās visu laiku un mēs,","Pasaule nestāv uz vietas, tā mainās visu laiku un mēs,"
+0.99,3123.png,5476.png,"cilvēki, ejam tai līdzi. Mēs maināmies līdzi ar to ¤ . Artūra","cilvēki, ejam tai līdzi. Mēs maināmies līdz ar to ¤ . Artūra"
+1.00,3125.png,5478.png,"ekspedīcijā uz Dienvidameriku, lai pētītu aborigēnus un to","ekspedīcijā uz Dienvidameriku, lai pētītu aborigēnus un, to"
+1.00,3126.png,5479.png,dzīves veidu. Grāmatas sākumā zinātnieku un pētnieku grupai ir degsme,dzīves veidu. Grāmatas sākumā zinātnieku un pētnieku grupai ir degsme
+0.98,3128.png,5484.png,"kāju tur nespertu. Šis piemērs labi parāda to, kā cilvēku spēj mainīt","kāju tur nespertu. Šis piemērs labi parāda to, kā cilvēks spēj mainīt"
+1.00,3129.png,5485.png,"apstākļi un cik ""viegli"" viņš var tikt ietekmēts, kā arī cik liela un varena","apstākļi un cik ""viegli"" viņš var tikt ietekmēts, kā arī cik liela un varena"
+0.98,3131.png,5487.png,"Katrs ¤ zina tikai vienu iekšējo pasauli - savu. lāpēc,","Katrs ¤ ¤ zina tikai vienu iekšējo pasauli - savu. Tāpēc,"
+1.00,3132.png,5488.png,"lai uzzinātu ¤ ¤ ¤ par kāda cita cilvēka ¤ garīgo pasauli,","lai uzzinātu ¤ ¤ ¤ par kāda cita cilvēka ¤ garīgo pasauli,"
+1.00,3133.png,5489.png,"¤ cilvēki vēršas pie literatūras, teātra, ¤ ¤ vai ¤ citiem","¤ cilvēki vēršas pie literatūras, teātra, ¤ ¤ vai ¤ citiem"
+0.98,3136.png,5492.png,"¤ padziļinātu izpratni par varoņu domu gājienu, uzskatiem un","¤ padziļinātu izpratni par varoņa domu gājienu, uzskatiem un"
+1.00,3138.png,5494.png,"tās ļoti stipri ir ietekmējušas un turpinās ietekmēt cilvēka garīgo pasauli,","Tās ļoti stipri ir ietekmējušas un turpinās ietekmēt cilvēka garīgo pasauli,"
+0.97,3139.png,5496.png,"Jūtu vadīti, cilvēki breži vien, ¤ ¤ pieņem","Jūtu vadīti, cilvēki bieži vien ¤ ¤ pieņem"
+0.98,3140.png,5497.png,"nepareizus, neapdomātus lēmumas, kas parasti nes negatīvas sekas.","nepareizus, neapdomātus lēmumus, kas parasti nes negatīvas sekas."
+0.99,3142.png,5501.png,Operas darbība norisinās Reinas upes dzelmē. Galvenajai varonei ¤ Bruņhildei tiek,Operas darbība norisinās Reinas upes dzelmē. Galvenajai varonei Brunhildei tiek
+0.96,3143.png,5502.png,"pavēlēts ¤ nepalīdzēt mirstīgajam ¤ cinā ar citu mirstīgo, taču","pavēlēts ¤ nepalīdzēt mirstīgajam ¤ cīņā ar citu mirstīgo, taču"
+0.98,3144.png,5504.png,"bija varens Dievs, kurš, protams, uzzināja par visas ¤ un","bija varens, Dievs, kurš, protams, uzzināja par viņas ¤ un"
+0.88,3146.png,5506.png,"uzlika lāstu, ¤ Brunhildi pie klirts malas. Šis piemērs ļoti labi atspoguļo,","uzlika lāstu, ¤ piesienot Brunhildi pie klints malas. Šis piemērs labi atspoguļo,"
+1.00,3148.png,5508.png,un vispār visu garīgo pasauli. Mēs esam,un vispār visu garīgo pasauli. Mēs esam
+0.96,3149.png,5509.png,"pret ¤ ¤ ¤ dažādi, mums visiem atšķiras","pret ¤ ¤ ¤ ¤ dažādi, mums visiem atšķirās"
+1.00,3150.png,5510.png,"vērtības, idejas un domas. Katram ¤ ¤ ir savi uzskati, kas","vērtības, idejas un domas. Katram ¤ ¤ ir savi uzskati, kas"
+0.87,3202.png,3498.png,Neolītiskā revolūcija - Pāreja,Neolītiskā revolūcija
+0.88,3208.png,3211.png,Savācējsaimniecība - Saimniekošanas,Ražotājsaimniecība - Saimniekošanas
+1.00,3220.png,3292.png,Atbilde uz jautājumu:,Atbilde uz jautājumu:
+1.00,3226.png,3570.png,Savācējsaimniecība,Savācējsaimniecība
+1.00,3227.png,3571.png,Ražotājsaimniecība,Ražotājsaimniecība
+0.88,3448.png,4274.png,Senās Olimpiskās spēles notika,limpiskās spēles notika
+0.97,3493.png,3500.png,* Seno Austrumu civilizācijas un dabas vide,"Seno Austrumu civilizācijas, dabas vide"
+0.97,3494.png,3502.png,* Sengrieķu pasaule: polisas un demokrātija,"Sengrieķu pasaule: polisas, demokrātija"
+1.00,3495.png,3504.png,* Senā Roma: republika vai impērija?,Senā Roma: republika vai impērija?
+1.00,3496.png,3506.png,* Senās pasaules mantojums mums apkārt,Senās pasaules mantojums mums apkārt
+1.00,3496.png,3508.png,* Senās pasaules mantojums mums apkārt,Senās pasaules mantojums mums apkārt
+1.00,3506.png,3508.png,Senās pasaules mantojums mums apkārt,Senās pasaules mantojums mums apkārt
+1.00,3812.png,4122.png,vienpersoniska vara,Vienpersoniska vara:
+1.00,4304.png,4330.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,4358.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,4384.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,4411.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,4438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,4465.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,4492.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,4550.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,4634.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,4860.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt.
+1.00,4304.png,4901.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4304.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,4358.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,4384.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,4411.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,4438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,4465.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,4492.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,4550.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,4634.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,4860.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt.
+1.00,4330.png,4901.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4330.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,4384.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,4411.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,4438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,4465.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,4492.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,4550.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,4634.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,4860.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt.
+1.00,4358.png,4901.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4358.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,4411.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,4438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,4465.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,4492.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,4550.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,4634.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,4860.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt.
+1.00,4384.png,4901.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4384.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,4438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,4465.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,4492.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,4550.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,4634.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,4860.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt.
+1.00,4411.png,4901.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4411.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+0.85,4424.png,5448.png,"¤ , Jura Podnieka dokumentālā filma „Vai, viegli būt jaunam?",Jura Podnieka 1988. gada dokumentālā filma „Vai viegli būt
+1.00,4438.png,4465.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4438.png,4492.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4438.png,4550.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4438.png,4634.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4438.png,4860.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt.
+1.00,4438.png,4901.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4438.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4438.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4438.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4438.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4438.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4438.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4438.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4438.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4438.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4438.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4438.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4465.png,4492.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4465.png,4550.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4465.png,4634.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4465.png,4860.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt.
+1.00,4465.png,4901.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4465.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4465.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4465.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4465.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4465.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4465.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4465.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4465.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4465.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4465.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4465.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4492.png,4550.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4492.png,4634.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4492.png,4860.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt.
+1.00,4492.png,4901.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4492.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4492.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4492.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4492.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4492.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4492.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4492.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4492.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4492.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4492.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4492.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+0.88,4522.png,4965.png,"„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena viņa daba!"" (Andra",„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena
+0.92,4522.png,4578.png,"„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena viņa daba!"" (Andra",„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena viņa
+0.96,4522.png,4606.png,"„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena viņa daba!"" (Andra","„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena viņa daba!"""
+1.00,4550.png,4634.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4550.png,4860.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt.
+1.00,4550.png,4901.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4550.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4550.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4550.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4550.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4550.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4550.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4550.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4550.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4550.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4550.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4550.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+0.88,4578.png,5465.png,„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena viņa,„Cik jocīga būtne ir cilvēks... Cik mainīga un vienlaikus
+0.90,4578.png,5084.png,„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena viņa,"Cik jocīga būtne cilvēks, Cik mainīga un vienlaikus"
+0.90,4578.png,5165.png,„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena viņa,„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus
+0.96,4578.png,4965.png,„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena viņa,„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena
+0.96,4578.png,4606.png,„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena viņa,"„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena viņa daba!"""
+0.86,4606.png,5084.png,"„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena viņa daba!""","Cik jocīga būtne cilvēks, Cik mainīga un vienlaikus"
+0.86,4606.png,5165.png,"„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena viņa daba!""",„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus
+0.92,4606.png,4965.png,"„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena viņa daba!""",„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena
+1.00,4634.png,4860.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt.
+1.00,4634.png,4901.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4634.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4634.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4634.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4634.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4634.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4634.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4634.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4634.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4634.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4634.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4634.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4860.png,4901.png,Kāpēc cilvēks cenšas radīt.,Kāpēc cilvēks cenšas radīt?
+1.00,4860.png,4928.png,Kāpēc cilvēks cenšas radīt.,Kāpēc cilvēks cenšas radīt?
+1.00,4860.png,5015.png,Kāpēc cilvēks cenšas radīt.,Kāpēc cilvēks cenšas radīt?
+1.00,4860.png,5120.png,Kāpēc cilvēks cenšas radīt.,Kāpēc cilvēks cenšas radīt?
+1.00,4860.png,5235.png,Kāpēc cilvēks cenšas radīt.,Kāpēc cilvēks cenšas radīt?
+1.00,4860.png,5296.png,Kāpēc cilvēks cenšas radīt.,Kāpēc cilvēks cenšas radīt?
+1.00,4860.png,5340.png,Kāpēc cilvēks cenšas radīt.,Kāpēc cilvēks cenšas radīt?
+1.00,4860.png,5376.png,Kāpēc cilvēks cenšas radīt.,Kāpēc cilvēks cenšas radīt?
+1.00,4860.png,5438.png,Kāpēc cilvēks cenšas radīt.,Kāpēc cilvēks cenšas radīt?
+1.00,4860.png,5522.png,Kāpēc cilvēks cenšas radīt.,Kāpēc cilvēks cenšas radīt?
+1.00,4860.png,5574.png,Kāpēc cilvēks cenšas radīt.,Kāpēc cilvēks cenšas radīt?
+1.00,4860.png,5623.png,Kāpēc cilvēks cenšas radīt.,Kāpēc cilvēks cenšas radīt?
+1.00,4901.png,4928.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4901.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4901.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4901.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4901.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4901.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4901.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4901.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4901.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4901.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4901.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4928.png,5015.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4928.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4928.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4928.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4928.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4928.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4928.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4928.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4928.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,4928.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+0.91,4965.png,5465.png,„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena,„Cik jocīga būtne ir cilvēks... Cik mainīga un vienlaikus
+0.93,4965.png,5084.png,„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena,"Cik jocīga būtne cilvēks, Cik mainīga un vienlaikus"
+0.93,4965.png,5165.png,„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus dižena,„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus
+1.00,5015.png,5120.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5015.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5015.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5015.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5015.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5015.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5015.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5015.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5015.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5056.png,5085.png,"Cilvēks ir unikāla būtne, kurai ir iespējas izaugties dažādās","Cilvēks ir unikāla būtne, kurai ir iespējas izaugties??? dažādās"
+0.91,5059.png,5087.png,"Bet kas padara cilvēku par unikālu, un mainīgo un vienlaikus diženu būtni?","padara cilvēku par unikālu, mainīgu un vienlaikus diženu būtni?"
+0.86,5071.png,5102.png,"Tas ir fakts, ka cilvēks mainās visu dzīvi - ne tikai vizuāli, bet arī","Tas ir fakts, ka cilvēks mainās visu ¤ dzīvi - ne tikai"
+0.86,5076.png,5108.png,Cilvēks mācas kontrolēt un izprast savas emocijas no pašas bērnības,Cilvēks mācās kontrolēt un izprast savas emocijas kopš
+0.90,5080.png,5112.png,"cilvēku dzīvi, un izveidot no tā secinājumus, iegustot no tā pieredzi.","cilvēku dzīvi un izveidot no tā secinājumus, iegūstot dzīves pieredzi"
+0.98,5084.png,5465.png,"Cik jocīga būtne cilvēks, Cik mainīga un vienlaikus",„Cik jocīga būtne ir cilvēks... Cik mainīga un vienlaikus
+1.00,5084.png,5165.png,"Cik jocīga būtne cilvēks, Cik mainīga un vienlaikus",„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus
+1.00,5120.png,5235.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5120.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5120.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5120.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5120.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5120.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5120.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5120.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+0.98,5165.png,5465.png,„Cik jocīga būtne cilvēks... Cik mainīga un vienlaikus,„Cik jocīga būtne ir cilvēks... Cik mainīga un vienlaikus
+1.00,5235.png,5296.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5235.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5235.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5235.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5235.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5235.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5235.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5296.png,5340.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5296.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5296.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5296.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5296.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5296.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+0.95,5332.png,5615.png,"3. Teksta str., apj. žanrs: 4p.","3. Teksta str., apj. un žanrs: 4p."
+1.00,5333.png,5616.png,4. Teksta aut. individ.: 3p.,4. Teksta aut. individ.: 3p.
+1.00,5340.png,5376.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5340.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5340.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5340.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5340.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5376.png,5438.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5376.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5376.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5376.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5438.png,5522.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5438.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5438.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5522.png,5574.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5522.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?
+1.00,5574.png,5623.png,Kāpēc cilvēks cenšas radīt?,Kāpēc cilvēks cenšas radīt?

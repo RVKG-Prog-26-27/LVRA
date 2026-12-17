@@ -28,6 +28,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 from alphabet import ALPHABET, STRIKE_MARK
+from augment import warp_line
 
 FONT_DIR = os.path.join(os.path.dirname(__file__), "fonts")
 
@@ -485,6 +486,7 @@ def make_sample(words: list[str], max_chars: int = 60, augment: bool = True) -> 
 #   * punctuation is much sloppier than letters: bigger size / position / tilt scatter, wilder gaps;
 #   * crossed-out mistakes get the right word written smaller above them.
 
+WARP_PROB = 0.4          # share of lines whose letters are bent by augment.warp_line (elastic + local slant)
 HANDWRITTEN_PROB = 0.8   # share of lines drawn letter-by-letter (the rest = plain font rendering)
 CONNECT_PROB = 0.5       # of those, share of lines whose letters are joined by strokes
 JOIN_PROB = 0.85         # in a joined line: chance that two neighbouring letters get joined
@@ -1058,6 +1060,8 @@ def render_text_line(text: str, font_path: str | None = None, augment: bool = Tr
     img = img.resize((new_w, TARGET_HEIGHT), Image.BILINEAR)
 
     if augment:
+        if random.random() < WARP_PROB:          # bend the letters (look-alike cursive letters, see augment.py)
+            img = warp_line(img)
         img = _degrade(img)
     return img
 

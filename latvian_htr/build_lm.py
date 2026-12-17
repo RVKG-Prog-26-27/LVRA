@@ -12,7 +12,7 @@ Text sources:
   * the labels of the TRAINING part of --real-data. The validation part (split_real, the same --real-val-fraction
     as train.py / evaluate.py) is NOT used, otherwise the LM would know the validation sentences by heart and the
     validation CER would look better than it is. Lines listed in --exclude-dups (a csv with file_a,file_b columns,
-    e.g. label-review/duplicate_lines.csv) that are duplicates of a validation line are left out too;
+    e.g. data/duplicate_lines.csv) that are duplicates of a validation line are left out too;
   * optionally --wordlist: "word count" per line (e.g. FrequencyWords lv_50k.txt). Every word is added as a
     separate short text with a weight that grows slowly with its count; this teaches the LM many word forms
     (endings with ā, ē, ī, ū, š, ž ...) that the small corpus does not have.

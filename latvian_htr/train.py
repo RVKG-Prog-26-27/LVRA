@@ -31,6 +31,8 @@ Real data (--real-data):
     repeated as many times as needed (folder mode) or drawn with this probability (on-the-fly mode). Since there are
     few real lines, they are AUGMENTED on every read (augment.py; switch off with --no-real-augment), so a repeated
     line is never exactly the same picture.
+  * --real-weights data/real_weights.csv (made by confusions.py): lines where the last model confused look-alike
+    letters (a/o, n/r, u/a ...) are drawn up to 4x as often (hard example mining).
 
 Every picture goes through dataset.image_to_uint8, which converts it to black and white (PREPROCESS_MODE).
 
@@ -139,6 +141,28 @@ def make_synth_val_batches(n: int, batch_size: int, seed: int) -> list:
     return make_val_batches(items, batch_size)
 
 
+def apply_real_weights(dataset: LineFolderDataset, indices: list[int], path: str) -> list[int]:
+    """Hard example mining: a line with weight k (column 'weight' of `path`, see confusions.py) is put k times into
+    the list of real training indices, so it is drawn k times as often. Lines missing from the file keep weight 1.
+    The share of real lines in the batches does not change (--real-share is computed from the repeated list)."""
+    weights = {}
+    with open(path, encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            weights[row["filename"]] = max(1, int(round(float(row["weight"]))))
+    out = []
+    for i in indices:                          # indices may already repeat lines (--diacritic-boost)
+        out += [i] * weights.get(dataset.samples[i][0], 1)
+    unique = set(indices)
+    known = sum(dataset.samples[i][0] in weights for i in unique)
+    print(f"Real line weights from {path}: {known}/{len(unique)} training lines found, "
+          f"{sum(1 for i in unique if weights.get(dataset.samples[i][0], 1) > 1)} of them drawn more often; "
+          f"{len(out)} draws instead of {len(indices)}")
+    if known < len(unique) // 2:
+        print("WARNING: most training lines are not in the weights file. Was it made from an older labels.csv "
+              "(renumbered files)? Make it again with confusions.py.")
+    return out
+
+
 def load_real(args):
     """Real lines: (train dataset with augmentation, evaluation dataset without it, train indices, validation indices).
     Both datasets read the same labels.csv, so the same indices point to the same lines.
@@ -160,6 +184,8 @@ def load_real(args):
         r_train = diacritic_oversample(real_eval, r_train, args.diacritic_boost, args.seed)
         print(f"Diacritic oversampling (--diacritic-boost {args.diacritic_boost}): {n_lines} training lines -> "
               f"{len(r_train)} draws (lines with ā č ē ģ ī ķ ļ ņ š ū ž are shown more often)")
+    if r_train and args.real_weights:          # look-alike letters; combines with --diacritic-boost (weights multiply)
+        r_train = apply_real_weights(real_eval, r_train, args.real_weights)
     return real_train, real_eval, r_train, r_val
 
 
@@ -514,6 +540,9 @@ if __name__ == "__main__":
                              "0 = off; 1.0 is a reasonable start. Validation lines are never affected")
     parser.add_argument("--no-real-augment", action="store_true",
                         help="do not augment the real training lines (see augment.py)")
+    parser.add_argument("--real-weights", type=str, default=None,
+                        help="CSV filename,weight (made by confusions.py --weights-out): real training lines with "
+                             "weight k are drawn k times as often (lines with look-alike letter errors)")
     parser.add_argument("--augment-strength", type=float, default=1.0,
                         help="multiplies the probability of every augmentation of the real lines (0.5 = gentler)")
     parser.add_argument("--num-workers", type=int, default=default_workers())  # parallel data helpers
