@@ -7,7 +7,7 @@
  *   training_consent  "true" or "false"
  *   dev               "1" from the developer panel (admin only gets line images back)
  * Response:
- *   200      JSON {"lines": [...], "remaining": 2 | null, "crops"?: [...]}
+ *   200      JSON {"lines": [...], "words": [...], "remaining": 2 | null, "crops"?: [...]}
  *   4xx/5xx  JSON {"error": "<AppErrorCode>"}
  * The login cookie goes along automatically (same site), so the server knows
  * whose free photos to count.
@@ -50,6 +50,9 @@ export class ServerRecognitionService implements HandwritingRecognitionService {
         if (!Array.isArray(body.lines)) throw new Error('No lines');
         return {
           lines: body.lines.map((line) => String(line ?? '')),
+          words: Array.isArray(body.words)
+            ? body.words.map((w) => ({ text: String(w.text), confidence: Number(w.confidence) }))
+            : undefined,
           remaining: typeof body.remaining === 'number' || body.remaining === null ? body.remaining : undefined,
           crops: Array.isArray(body.crops) ? body.crops : undefined,
         };

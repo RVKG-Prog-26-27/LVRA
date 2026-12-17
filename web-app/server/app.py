@@ -18,7 +18,8 @@ POST /api/recognize, multipart/form-data:
 The server splits the photo into lines (segmentation.py, which finds the
 lines with the detector network in line_detector.py), reads every line with
 the model (htr_numpy.py) and answers 200 with JSON
-  {"lines": ["first line", "second line", ...], "remaining": 2}
+  {"lines": ["first line", "second line", ...],
+   "words": [{"text": "first", "confidence": 0.93}, ...], "remaining": 2}
 ("remaining" = photos left, null = no limit; crossed-out word marks removed),
 or an error as JSON {"error": "<code>"} with a code the web app knows:
 INVALID_IMAGE, NO_TEXT_FOUND, POOR_QUALITY, SERVICE_UNAVAILABLE, LIMIT_REACHED.
@@ -65,6 +66,7 @@ import accounts
 from alphabet_table import strip_struck
 from htr_numpy import Recognizer
 from line_detector import LineDetector
+from confidence import align
 from segmentation import crop_to_image, split_into_lines
 
 try:
@@ -317,7 +319,8 @@ def recognize():
 
     # Recognise every line.
     try:
-        texts = [recognizer.recognize(img) for img in images]
+        read = [recognizer.recognize_with_words(img) for img in images]
+        texts = [r[0] for r in read]
     except FileNotFoundError:
         app.logger.exception("Model files missing")
         return error("SERVICE_UNAVAILABLE", 503)
@@ -337,7 +340,11 @@ def recognize():
             app.logger.exception("Saving training data failed")
 
     left = accounts.count_photo(user, anon)
-    body = {"lines": shown, "remaining": left}
+    # per-word confidence in reading order (the editor highlights the unsure ones)
+    words = []
+    for line, (_text, greedy) in zip(shown, read):
+        words.extend(align(line, greedy))
+    body = {"lines": shown, "words": words, "remaining": left}
     if dev:
         body["crops"] = [_png_data_url(img) for img in images]
     return jsonify(body)

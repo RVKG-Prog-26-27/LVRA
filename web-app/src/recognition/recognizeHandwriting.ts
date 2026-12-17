@@ -64,5 +64,5 @@ export async function recognizeHandwriting(
   const textLines = response.lines.map((line) => line.replace(/\r?\n/g, ' ').trim());
   if (textLines.every((t) => t === '')) throw new AppError('NO_TEXT_FOUND', 'Empty result');
 
-  return { result: { text: textLines.join('\n'), words: [] }, remaining: response.remaining };
+  return { result: { text: textLines.join('\n'), words: response.words ?? [] }, remaining: response.remaining };
 }

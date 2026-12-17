@@ -29,14 +29,13 @@ export const config = {
   },
 
   /**
-   * Highlighting of uncertain words in the editor. Switched off for now: the
-   * AI returns only text per line (labels.csv), without confidence values.
-   * The highlighting code is kept so it can be switched on again later.
+   * Highlighting of uncertain words in the editor. The server sends a
+   * confidence per word (server/confidence.py); set to false to switch it off.
    */
-  highlightUncertainWords: false,
+  highlightUncertainWords: true,
 
   /** Words with confidence below this value are highlighted as uncertain (when highlighting is on). */
-  uncertainConfidenceThreshold: 0.7,
+  uncertainConfidenceThreshold: 0.85,
 
   image: {
     /** The processed image must fit inside 1920 x 1080 (or 1080 x 1920 for portrait). */

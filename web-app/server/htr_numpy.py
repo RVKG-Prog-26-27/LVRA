@@ -36,6 +36,7 @@ from numpy.lib.stride_tricks import sliding_window_view
 from PIL import Image, ImageFilter, ImageOps
 
 from alphabet_table import alphabet_for, check_alphabet_hash, decode_beam_search
+from confidence import read_words
 
 TARGET_HEIGHT = 64  # same as latvian_htr/synthetic_data.py
 BEAM_WIDTH = 5  # same default as latvian_htr/infer.py
@@ -361,6 +362,11 @@ class Recognizer:
         a crossed-out word (alphabet_table.STRIKE_MARK). app.py removes the
         mark from the text the user sees and keeps it in the training data.
         """
+        return self.recognize_with_words(img)[0]
+
+    def recognize_with_words(self, img):
+        """(text, greedy words with confidence): the text is the same as recognize() returns."""
         self._ensure_loaded()
         log_probs = forward(self._weights, prepare_line(img, self._preprocess), self._x_stride)
-        return decode_beam_search(log_probs, beam_width=BEAM_WIDTH, alphabet=self._alphabet).strip()
+        text = decode_beam_search(log_probs, beam_width=BEAM_WIDTH, alphabet=self._alphabet).strip()
+        return text, read_words(log_probs, self._alphabet)

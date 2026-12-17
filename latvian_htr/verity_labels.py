@@ -72,7 +72,7 @@ STAR_TWINKLE_SHADES = 8
 REAL_DATA_VERSION_START = 8
 
 # "Original + what the network sees" view
-BIN_GAP = 8                        # gap (px) between the original and the black-and-white version
+BIN_GAP = 8                        # gap (px) betgitween the original and the black-and-white version
 BIN_GAP_COLOR = (90, 50, 160)
 
 

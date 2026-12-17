@@ -23,6 +23,8 @@ export interface RecognitionRequest {
 export interface RecognitionResponse {
   /** Recognised text, one entry per line, top line first. Crossed-out word marks already removed. */
   lines: string[];
+  /** Per-word confidence in reading order (all lines); absent = no highlighting. */
+  words?: RecognizedWord[];
   /** Photos the user has left after this one; null = no limit (admin), undefined = not reported (mock). */
   remaining?: number | null;
   /** Developer panel only: the line images the server cut out, as PNG data URLs. */
