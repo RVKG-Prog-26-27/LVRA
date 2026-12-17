@@ -1,0 +1,43 @@
+{
+ "args": {
+  "steps": 40000,
+  "batch_size": 64,
+  "lr": 0.001,
+  "synth_data": "data/synth_100k",
+  "val_data": "data/synth_val",
+  "val_size": 500,
+  "real_data": null,
+  "real_val_fraction": 0.1,
+  "real_share": 0.3,
+  "diacritic_boost": 0.0,
+  "no_real_augment": false,
+  "augment_strength": 1.0,
+  "num_workers": 8,
+  "x_stride": 4,
+  "no_amp": false,
+  "log_every": 500,
+  "checkpoint_every": 1000,
+  "checkpoint_dir": "checkpoints/gold_stage1",
+  "resume": "checkpoints\\gold_stage1\\crnn_best.pt",
+  "continue_from": null,
+  "seed": 0,
+  "early_stop": 6
+ },
+ "x_stride": 4,
+ "device": "cuda",
+ "torch": "2.14.1+cu126",
+ "git_commit": "350389ca6",
+ "meta": {
+  "alphabet_hash": "e334ba6c4360",
+  "num_classes": 181,
+  "preprocess": "bw"
+ },
+ "preprocess_params": {
+  "mode": "bw",
+  "bg_size": 5,
+  "min_t": 0.25,
+  "max_t": 0.7,
+  "blank_ink": 0.2
+ },
+ "started": "2026-12-17 12:51:05"
+}
