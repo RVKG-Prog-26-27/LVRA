@@ -50,7 +50,6 @@ from PIL import Image, ImageFilter, ImageOps
 
 import confidence
 from alphabet_table import alphabet_for, check_alphabet_hash, decode_beam_search
-from confidence import read_words
 
 TARGET_HEIGHT = 64  # same as latvian_htr/synthetic_data.py
 BEAM_WIDTH = 5  # same default as latvian_htr/infer.py
@@ -408,10 +407,6 @@ class Recognizer:
         marks kept, for the training data) and the words with their confidence and
         category (confidence.py). use_lm=True decodes with the language model.
         """
-        return self.recognize_with_words(img)[0]
-
-    def recognize_with_words(self, img):
-        """(text, greedy words with confidence): the text is the same as recognize() returns."""
         self._ensure_loaded()
         log_probs = forward(self._weights, prepare_line(img, self._preprocess), self._x_stride)
         if use_lm:
