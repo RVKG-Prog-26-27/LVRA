@@ -8,8 +8,12 @@
  *   dev               "1" from the developer panel (admins only get line images back)
  *   lm                "1" / "0" from the developer panel: language model on / off (admins only)
  * Response:
+<<<<<<< HEAD
  *   200      JSON {"lines": [...], "words": [[{text, confidence, category}, ...], ...],
  *                  "remaining": 2 | null, "lm": false, "crops"?: [...], "raw"?: [...]}
+=======
+ *   200      JSON {"lines": [...], "words": [...], "remaining": 2 | null, "crops"?: [...]}
+>>>>>>> 106d536bab0c3cd9714be7c87710e4c10a7da48d
  *   4xx/5xx  JSON {"error": "<AppErrorCode>"}
  * The login cookie goes along automatically (same site), so the server knows
  * whose free photos to count.
@@ -66,6 +70,9 @@ export class ServerRecognitionService implements HandwritingRecognitionService {
         if (!Array.isArray(body.lines)) throw new Error('No lines');
         return {
           lines: body.lines.map((line) => String(line ?? '')),
+          words: Array.isArray(body.words)
+            ? body.words.map((w) => ({ text: String(w.text), confidence: Number(w.confidence) }))
+            : undefined,
           remaining: typeof body.remaining === 'number' || body.remaining === null ? body.remaining : undefined,
           crops: Array.isArray(body.crops) ? body.crops : undefined,
           words: Array.isArray(body.words) ? body.words.map(parseLineWords) : undefined,

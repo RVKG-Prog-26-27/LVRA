@@ -21,12 +21,17 @@ The server splits the photo into lines (segmentation.py, which finds the
 lines with the detector network in line_detector.py), reads every line with
 the model (htr_numpy.py) and answers 200 with JSON
   {"lines": ["first line", "second line", ...],
+<<<<<<< HEAD
    "words": [[{"text": "first", "confidence": 0.93, "category": 3}, ...], ...],
    "remaining": 2, "lm": false}
 ("lines" = what the user sees: crossed-out word marks removed, unreadable words
 as "???", unsure words with the second choice letter (confidence.py);
 "words" = the same words per line, the website highlights those below 0.85;
 "remaining" = photos left, null = no limit; "lm" = language model used),
+=======
+   "words": [{"text": "first", "confidence": 0.93}, ...], "remaining": 2}
+("remaining" = photos left, null = no limit; crossed-out word marks removed),
+>>>>>>> 106d536bab0c3cd9714be7c87710e4c10a7da48d
 or an error as JSON {"error": "<code>"} with a code the web app knows:
 INVALID_IMAGE, NO_TEXT_FOUND, POOR_QUALITY, SERVICE_UNAVAILABLE, LIMIT_REACHED.
 
@@ -76,6 +81,7 @@ import accounts
 from alphabet_table import strip_struck
 from htr_numpy import Recognizer
 from line_detector import LineDetector
+from confidence import align
 from segmentation import crop_to_image, split_into_lines
 
 try:

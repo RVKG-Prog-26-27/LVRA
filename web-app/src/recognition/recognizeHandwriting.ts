@@ -67,9 +67,13 @@ export async function recognizeHandwriting(
   const textLines = response.lines.map((line) => line.replace(/\r?\n/g, ' ').trim());
   if (textLines.every((t) => t === '')) throw new AppError('NO_TEXT_FOUND', 'Empty result');
 
+<<<<<<< HEAD
   // Word confidences, line after line in reading order (buildSegments finds each word in the text).
   const words: RecognizedWord[] = (response.words ?? []).flatMap((line) =>
     line.map((w) => ({ text: w.text, confidence: w.confidence })),
   );
   return { result: { text: textLines.join('\n'), words }, remaining: response.remaining };
+=======
+  return { result: { text: textLines.join('\n'), words: response.words ?? [] }, remaining: response.remaining };
+>>>>>>> 106d536bab0c3cd9714be7c87710e4c10a7da48d
 }
