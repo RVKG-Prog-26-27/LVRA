@@ -8,12 +8,27 @@
  * - The last recognition, per photo: every line image the server cut out
  *   (segmentation.py) next to the text the AI read from it.
  *
- * Shown only to the admin account ("cloudy") with ?dev=1; the server sends
- * the line images only to that account.
+ * - Language model on / off for your own requests (everyone else gets the
+ *   server's setting, LVRA_LM in the WSGI file).
+ *
+ * Shown only to the admin accounts ("cloudy", "fxjzoe") with ?dev=1; the server
+ * sends the line images and the raw text only to those accounts.
  */
 import { useState, useSyncExternalStore } from 'react';
-import { devInspector } from '../recognition/devInspector';
-import { MOCK_SCENARIO_LABELS, mockSettings, type Backend, type MockScenario } from '../recognition/mockSettings';
+import { devInspector } from '../../../../LVRA/web-app/src/recognition/devInspector';
+import {
+  MOCK_SCENARIO_LABELS,
+  mockSettings,
+  type Backend,
+  type LmMode,
+  type MockScenario,
+} from '../../../../LVRA/web-app/src/recognition/mockSettings';
+
+const LM_LABELS: Record<LmMode, string> = {
+  server: "Server setting (LVRA_LM)",
+  on: 'On',
+  off: 'Off',
+};
 
 interface Props {
   backend: Backend;
@@ -50,6 +65,18 @@ export function DevPanel({ backend, onBackendChange }: Props) {
           Mock (sample text)
         </label>
       </fieldset>
+
+      {backend === 'server' && (
+        <fieldset>
+          <legend>Language model (lm_char6.json), your requests only</legend>
+          {(Object.keys(LM_LABELS) as LmMode[]).map((mode) => (
+            <label key={mode} className="inline">
+              <input type="radio" name="lm" checked={mockSettings.lm === mode} onChange={() => update({ lm: mode })} />
+              {LM_LABELS[mode]}
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       {backend === 'mock' && (
         <>
@@ -100,6 +127,12 @@ export function DevPanel({ backend, onBackendChange }: Props) {
               <strong>Photo {index + 1}</strong> · backend: <strong>{inspection.backend}</strong> · lines:{' '}
               <strong>{inspection.lines?.length ?? '?'}</strong> · training_consent:{' '}
               <strong>{String(inspection.trainingConsent)}</strong>
+              {inspection.lm !== undefined && (
+                <>
+                  {' '}
+                  · language model: <strong>{inspection.lm ? 'on' : 'off'}</strong>
+                </>
+              )}
             </p>
             {inspection.lines === null ? (
               <p>(waiting, or the request failed)</p>
@@ -111,6 +144,9 @@ export function DevPanel({ backend, onBackendChange }: Props) {
                     <div>
                       {inspection.crops[k] && <img src={inspection.crops[k]} alt={`line ${k + 1}`} />}
                       <code>{text || '(empty)'}</code>
+                      {inspection.raw[k] !== undefined && inspection.raw[k] !== text && (
+                        <code className="devraw">raw: {inspection.raw[k] || '(empty)'}</code>
+                      )}
                     </div>
                   </li>
                 ))}

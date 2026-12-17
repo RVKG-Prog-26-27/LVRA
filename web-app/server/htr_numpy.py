@@ -7,8 +7,17 @@ layer with numpy. It reads the same checkpoint files (.pt) that
 latvian_htr/train.py saves and gives the same output as latvian_htr/infer.py.
 
 Nothing in latvian_htr is changed. The server only reads the trained
-weights (latvian_htr/checkpoints_v2/*.pt). The character tables are in
-alphabet_table.py, a copy without PyTorch.
+weights (latvian_htr/checkpoints/stage2/crnn_best.pt by default) and, when
+it is switched on, the language model (latvian_htr/data/lm_char6.json).
+The character tables are in alphabet_table.py, a copy without PyTorch.
+
+What the server does with one line image (Recognizer.read):
+  1. prepare_line: the same input preparation as in training ("gray" or "bw")
+  2. forward: the CRNN, layer by layer in numpy -> log probabilities [T, C]
+  3. decoding: CTC beam search (alphabet_table.py), or, with the language
+     model switched on, beam search + the Latvian character model (lm_decode.py)
+  4. confidence.py: every word gets a confidence and a category
+     (1 unreadable -> "???", 2 not sure -> second choice letter, 3 sure)
 
 KEEP IN SYNC with latvian_htr:
   model.py          the layers in forward() below, including the pooling sizes
@@ -20,8 +29,12 @@ KEEP IN SYNC with latvian_htr:
                     (copied below, with its BW_* settings). The mode is read from
                     the checkpoint's meta ("preprocess"); a checkpoint without it
                     (crnn_best_migrated.pt) was trained in "gray" mode.
+                    stage2 and gold_stage1 are "bw".
   alphabet.py       alphabet_table.py (the table is picked by the number of classes
-                    in the checkpoint: 137 now, 131 for the older crnn_best.pt)
+                    in the checkpoint: 180 for stage2, 181 for gold_stage1 and newer,
+                    137 and 131 for the older checkpoints)
+  lm_decode.py      lm_decode.py next to this file (same algorithm, numpy only)
+  confidence.py     confidence.py next to this file (thresholds and categories)
 If model.py changes, loading the checkpoint fails with a clear message in
 the error log instead of returning wrong text.
 """
@@ -35,10 +48,14 @@ import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 from PIL import Image, ImageFilter, ImageOps
 
+import confidence
 from alphabet_table import alphabet_for, check_alphabet_hash, decode_beam_search
 
 TARGET_HEIGHT = 64  # same as latvian_htr/synthetic_data.py
 BEAM_WIDTH = 5  # same default as latvian_htr/infer.py
+LM_BEAM_WIDTH = 10  # latvian_htr/infer.py raises the beam to 10 when the language model is used
+LM_ALPHA = 0.5  # weight of the language model (latvian_htr/infer.py --lm-alpha default)
+LM_BETA = 1.0  # bonus per character (latvian_htr/infer.py --lm-beta default)
 
 _DTYPES = {
     "FloatStorage": np.float32,
@@ -205,8 +222,8 @@ def _lstm_direction(x, w_ih, w_hh, b_ih, b_hh, reverse):
 def check_architecture(sd):
     """
     Fails with a clear message if the checkpoint does not fit the layers below.
-    Returns the character table that matches the checkpoint (131 or 137 classes,
-    see alphabet_table.py).
+    Returns the character table that matches the checkpoint (131, 137, 180 or
+    181 classes, see alphabet_table.py).
     """
     num_classes = sd["rnn.fc.weight"].shape[0] if "rnn.fc.weight" in sd else None
     alphabet = alphabet_for(num_classes)
@@ -324,15 +341,30 @@ def prepare_line(img, preprocess="gray"):
     return 1.0 - np.asarray(gray, dtype=np.float32) / 255.0
 
 
+class LineReading:
+    """What the server got from one line image."""
+
+    def __init__(self, raw, words):
+        self.raw = raw        # the text exactly as the decoder wrote it (crossed-out marks kept): training data
+        self.words = words    # confidence.WordResult per word, in reading order
+
+    @property
+    def shown(self):
+        """The line the user sees: "???" for unreadable words, second choices for unsure ones."""
+        return confidence.site_text(self.words)
+
+
 class Recognizer:
     """Loads the model once (on first use) and reads one line image at a time."""
 
-    def __init__(self, checkpoint_path):
+    def __init__(self, checkpoint_path, lm_path=None):
         self.checkpoint_path = checkpoint_path
+        self.lm_path = lm_path
         self._weights = None
         self._x_stride = 2
         self._preprocess = "gray"
         self._alphabet = None
+        self._lm = None
         self._lock = threading.Lock()
 
     def _ensure_loaded(self):
@@ -346,21 +378,53 @@ class Recognizer:
                 self._preprocess = meta["preprocess"]
                 self._weights = weights
 
+    def _ensure_lm(self):
+        """Loads the language model on first use (about 0.3 s, about 80 MB of memory)."""
+        with self._lock:
+            if self._lm is None:
+                if not self.lm_path:
+                    raise FileNotFoundError("No language model file set (LVRA_LM_FILE)")
+                from lm_decode import CharNgramLM  # imported here: not needed while the model is off
+
+                self._lm = CharNgramLM.load(self.lm_path)
+
     @property
     def loaded(self):
         return self._weights is not None
+
+    @property
+    def lm_loaded(self):
+        return self._lm is not None
 
     @property
     def preprocess(self):
         """The input preparation of the loaded checkpoint ("gray" or "bw")."""
         return self._preprocess
 
-    def recognize(self, img):
+    def read(self, img, use_lm=False):
         """
-        Returns the text exactly as the model wrote it, including the mark for
-        a crossed-out word (alphabet_table.STRIKE_MARK). app.py removes the
-        mark from the text the user sees and keeps it in the training data.
+        Reads one line image. Returns a LineReading: the raw text (crossed-out word
+        marks kept, for the training data) and the words with their confidence and
+        category (confidence.py). use_lm=True decodes with the language model.
         """
         self._ensure_loaded()
         log_probs = forward(self._weights, prepare_line(img, self._preprocess), self._x_stride)
-        return decode_beam_search(log_probs, beam_width=BEAM_WIDTH, alphabet=self._alphabet).strip()
+        if use_lm:
+            self._ensure_lm()
+            from lm_decode import decode_beam_search_lm
+
+            raw = decode_beam_search_lm(
+                log_probs, self._lm, LM_ALPHA, LM_BETA, LM_BEAM_WIDTH, alphabet=self._alphabet
+            )
+        else:
+            raw = decode_beam_search(log_probs, beam_width=BEAM_WIDTH, alphabet=self._alphabet)
+        raw = raw.strip()
+        return LineReading(raw, confidence.read_words(log_probs, raw, self._alphabet))
+
+    def recognize(self, img, use_lm=False):
+        """
+        Returns the text exactly as the model wrote it, including the mark for
+        a crossed-out word (alphabet_table.STRIKE_MARK). Kept for tests and tools;
+        the server uses read().
+        """
+        return self.read(img, use_lm).raw

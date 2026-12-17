@@ -1,605 +1,310 @@
-# LVRA, Latviešu valodas rokraksta atpazīšana
+# LVRA, Latvijas Valodas Rokraksta Atpazīšana
 
-**LVRA** ir eksperimentāla sistēma, kas no rokrakstā rakstīta latviešu teksta attēla iegūst rediģējamu digitālu tekstu. Projektu veido divas daļas:
+A responsive web app (phone first) that turns a photo of handwritten Latvian text into digital text the user can read, correct and copy. Made by the Konstantins, team Slepie.
 
-| Daļa | Mape | Tehnoloģijas | Uzdevums |
-| --- | --- | --- | --- |
-| Atpazīšanas modelis | `latvian_htr/` | Python, PyTorch | Apmācīt un palaist CRNN + CTC modeli, kas nolasa vienu teksta rindu no attēla |
-| Web lietotne un serveris | `web-app/` | React 18, TypeScript, Vite; Flask, numpy | Telefonam pielāgota saskarne latviešu valodā: foto → rindas → teksts → labošana → kopēšana. Serveris palaiž modeli bez PyTorch |
+> **Version 0.3 (GOLD).** The web app and the AI run together on PythonAnywhere (EU). The AI is the CRNN model from `../latvian_htr` (`checkpoints/stage2/crnn_best.pt`), run with numpy. New in 0.3: the line splitting runs on the server, user accounts with free-use limits, and a dark design. The lines are found by a small neural network (PaddleOCR text detector, run with onnxruntime).
 
-> **Statuss: beta.** Web lietotne ir savienota ar reālo modeli: pārlūks sadala foto rindās, serveris (`web-app/server`, PythonAnywhere) katru rindu nolasa ar modeli `crnn_best_migrated.pt`, kas pārrakstīts uz numpy. Atpazīšanas kvalitāte uz reāla rokraksta vēl nav pietiekama gala produktam (skat. [Zināmie ierobežojumi](#zināmie-ierobežojumi)).
->
-> **Svarīgi: alfabēts ir paplašināts.** `latvian_htr/alphabet.py` tagad satur vairāk pieturzīmju un simbolu (pašlaik 176 klases), tāpēc iepriekšējais čekpoints `checkpoints_v2/crnn_best_migrated.pt` (137 klases) ar šo kodu vairs nav ielādējams: modelis ir jāapmāca no jauna. Līdz tam web serveris turpina strādāt ar veco čekpointu un savu veco rakstzīmju tabulu (`web-app/server/alphabet_table.py`). Pēc pārtrenēšanas šī tabula jāatjauno (skat. [Alfabēta maiņa](#alfabēta-maiņa)).
+## User flow
 
----
+1. **First visit:** the "Lietošanas noteikumi" window opens and cannot be skipped. The user chooses **Piekrītu visiem noteikumiem** (includes consent to AI training) or **Piekrītu tikai obligātajiem** (no training). The choice is remembered in the browser. The footer link "Lietošanas noteikumi" reopens the window to change it.
+2. The user taps **Izvēlēties attēlus** (photo library, several photos at once) or **Uzņemt foto** (camera). More photos can be added from the preview with **Uzņemt vēl foto** and **Pievienot no galerijas**. All photos together may be up to 50 MB.
+3. The app shows a preview of each photo. The user can rotate or remove each one and confirms with **Atpazīt tekstu**.
+4. The photos are recognised one after another. For each photo the browser rotates it and scales it to fit 1920 x 1080 (1080 x 1920 for portrait), then sends it as a JPEG with the consent choice to the server.
+5. The server **splits the photo into one image per text line** (straightening it if the writing is tilted), reads every line with the AI and sends the lines back as JSON, top line first, together with the number of photos the user has left.
+6. The editor shows the text, one line per text line, in order. With several photos each photo has its own tab ("1. attēls", "2. attēls", ...); a photo that failed shows its error in its tab. The user can correct the text. **Kopēt tekstu** copies one photo's text, **Kopēt visu** copies all of them. Corrections are not sent anywhere.
+7. After recognition the photos are deleted from the browser's memory and only the text remains.
 
-## Satura rādītājs
+**Accounts and limits.** Without an account a browser may recognise **3 photos** in total. A free account (user name and password only) allows **5 photos per day**; the count resets at midnight Riga time. The header shows "Pieslēgties" or the user name with "Iziet", and a small counter under the introduction shows how many photos are left. When the photos run out, the message offers "Pieslēgties" and "Reģistrēties" and the selected photos are kept, so "Mēģināt vēlreiz" works right after logging in. The admin accounts **cloudy** and **FxJzoE** have no limit and are the only accounts that see the developer panel. FxJzoE is premade and sees every number as "67" and every word as "slava_ukraine" (the training data still gets the real reading).
 
-1. [Statuss](#statuss)
-2. [Ātrais starts](#ātrais-starts)
-3. [Modeļa izmantošana](#modeļa-izmantošana)
-4. [Kā modelis darbojas](#kā-modelis-darbojas)
-5. [Dati](#dati)
-6. [Web lietotne](#web-lietotne)
-7. [Projekta struktūra](#projekta-struktūra)
-8. [Zināmie ierobežojumi](#zināmie-ierobežojumi)
-9. [Ceļvedis](#ceļvedis)
-10. [Papildu dokumentācija](#papildu-dokumentācija)
-11. [Vēsturiskie testēšanas rezultāti](#vēsturiskie-testēšanas-rezultāti)
+**Uncertain words.** Every recognised word gets a confidence (`server/confidence.py`, a copy of `latvian_htr/confidence.py`). Below 0.40 the word is unreadable and shown as `???`; from 0.40 to 0.85 the word is not sure and its weakest letter is replaced by the network's second choice; from 0.85 it is shown as read. Words below 0.85 (so `???` and the unsure ones) are highlighted in the editor, for everyone.
 
----
+**Language model.** `server/lm_decode.py` (a copy of `latvian_htr/lm_decode.py`) can decode with the Latvian character model `latvian_htr/data/lm_char6.json`. It is off by default. Switch it on for everyone with `LVRA_LM` in the WSGI file (see Updating), or for your own requests in the developer panel.
 
-## Statuss
+## Folder layout
 
-| Komponente | Statuss |
-| --- | --- |
-| Rakstzīmju kopa (pašlaik 176 klases, ieskaitot CTC `blank`), paplašināta ar pieturzīmēm un simboliem | ✅ (modelis jāpārtrenē) |
-| Sintētisko datu ģenerators (rokraksta imitācija, svītrojumi ar labojumiem, burtnīcas papīrs, simbolu izteiksmes) | ✅ |
-| Rezerves fonts rakstzīmēm, kuru nav rindas fontā (`default_font()`) | ✅ |
-| Sintētiskās datu kopas ģenerēšana uz diska un ielāde no RAM (`make_synth_dataset.py`, `packed_lines.py`) | ✅ |
-| Reālo datu ielāde (`LineFolderDataset`) un to sadalīšana apmācības / pārbaudes daļās (`split_real`) | ✅ |
-| CRNN modelis (CNN + 2×BiLSTM + Linear), `x_stride` 2 vai 4 | ✅ |
-| Mainīga attēla platuma atbalsts (individuāli `input_lengths`, batch no līdzīga platuma rindām) | ✅ |
-| Apmācība ar CTC, Adam, `ReduceLROnPlateau`, gradientu ierobežošana, mixed precision | ✅ |
-| Pārbaude apmācības laikā (loss, CER, WER; sintētiskā un reālā pārbaudes kopa), labākā modeļa saglabāšana, agrā apstāšanās | ✅ |
-| Viena attēla atpazīšana (`infer.py`) ar CTC Prefix Beam Search | ✅ |
-| Novērtēšana: CER un WER (`evaluate.py`), neobligāts Greedy / Beam Search salīdzinājums | ✅ |
-| Marķējuma pārbaudes rīks ar apgriešanu, tālummaiņu un Git commit + push (`verity_labels.py`) | ✅ |
-| Web lietotnes saskarne latviešu valodā, vairāki foto, rezultāti cilnēs | ✅ |
-| Foto sadalīšana rindās pārlūkā (ar slīpuma izlīdzināšanu) | ✅ |
-| Web lietotnes savienojums ar modeli (Flask serveris, modelis uz numpy) | ✅ |
-| Pietiekami liela reāla rokraksta datu kopa | daļēji (5677 rindu attēli, skaits aug) |
-| Melnbalta ievades attēlu apstrāde (krāsa, ēnas, rūtiņas un troksnis tiek noņemti) | ✅ (serverī jāatjauno, skat. [Attēla sagatavošana](#attēla-sagatavošana)) |
-| Reālo rindu augmentācija apmācības laikā un to īpatsvara regulēšana (`--real-share`) | ✅ |
-| Pilna apmācības atsākšana (`--continue-from`), CSV žurnāli, `run_config.json` | ✅ |
-| Atsevišķa gala testa kopa (neatkarīga no pārbaudes kopas) | ❌ |
-
----
-
-## Ātrais starts
-
-### Prasības
-
-- **Python 3.10 vai jaunāks** (kodā tiek lietota sintakse `list[str] | None`)
-- Python bibliotēkas modelim: `torch>=2.2`, `numpy`, `pillow`, `opencv-python-headless` (skat. `latvian_htr/requirements.txt`; `opencv` vajadzīgs tikai marķējuma pārbaudes rīkam)
-- **Node.js (LTS)**, tikai web lietotnes kompilēšanai
-- NVIDIA GPU nav obligāts; ja CUDA ir pieejama, tā tiek izmantota automātiski, citādi apmācība notiek uz CPU
-- `alphabet.py` un `metrics.py` neprasa PyTorch, tos var importēt arī vidē bez tā
-
-### Python daļa
-
-```bash
-cd latvian_htr
-pip install -r requirements.txt
-
-# 1. uzģenerēt sintētisko kopu un apmācīt modeli (skat. «Modeļa izmantošana»)
-python make_synth_dataset.py --out data/synth_30k --n 30000
-python train.py --synth-data data/synth_30k --real-data data/real_dataset --steps 20000
-
-# 2. pārbaudīt apmācītu modeli uz vienas reāla rokraksta rindas
-python infer.py --checkpoint checkpoints/crnn_best.pt --image data/real_dataset/images/0001.png
+```
+LVRA/
+  latvian_htr/            the AI (training code, checkpoints).
+  web-app/
+    src/                  the website (React + TypeScript)
+    server/app.py         Flask server: serves the website, the AI endpoint and the account endpoints
+    server/segmentation.py    splits a photo into line images (numpy + Pillow)
+    server/line_detector.py   finds where the text lines are (neural network, onnxruntime)
+    server/models/        the line detector model (PP-OCRv6_det_small.onnx, 10 MB) and its license
+    server/htr_numpy.py   the CRNN model run with numpy, and the line image preparation
+    server/alphabet_table.py  copy of the character tables and CTC decoding from latvian_htr
+    server/lm_decode.py   copy of latvian_htr/lm_decode.py: decoding with the Latvian language model
+    server/confidence.py  copy of latvian_htr/confidence.py: word confidence and categories
+    server/accounts.py    accounts (werkzeug password hashes) and the free-use limits
+    server/manage_users.py    command line tool to add, change or delete accounts
+    requirements.txt      Python packages for the server (pythonanywhere.com)
+    dist/                 the built website ("npm run build"), this is what the server serves
 ```
 
-Rezultāts tiek izdrukāts formā `Text: '...'`.
+The server reads two files from `latvian_htr` without changing them: `checkpoints/stage2/crnn_best.pt` (the trained weights) and, when the language model is on, `data/lm_char6.json`. It does not import any code from `latvian_htr`, because that code needs PyTorch.
 
-### Web lietotne
+### Keep the server in sync with latvian_htr
 
-```bash
-cd web-app
+The server has its own copies of things the AI side may change. When one of these files changes in `latvian_htr`, the matching server file has to be updated:
+
+| latvian_htr | server |
+|---|---|
+| `alphabet.py` (letters, punctuation, decoding) | `server/alphabet_table.py` |
+| `lm_decode.py` (language model decoding) | `server/lm_decode.py` |
+| `confidence.py` (thresholds, categories) | `server/confidence.py` |
+| `infer.py` `--lm-alpha`, `--lm-beta`, beam 10 with the LM | `LM_ALPHA`, `LM_BETA`, `LM_BEAM_WIDTH` in `server/htr_numpy.py` |
+| `model.py` (layers, pooling sizes) | `forward()` and `check_architecture()` in `server/htr_numpy.py` |
+| `synthetic_data.py` `TARGET_HEIGHT` (now 64) | `TARGET_HEIGHT` in `server/htr_numpy.py` |
+| `infer.py` / `dataset.py` (image preparation, beam width) | `prepare_line()` and `BEAM_WIDTH` in `server/htr_numpy.py` |
+| `dataset.py` `binarize_ink` and the `BW_*` numbers | `binarize_ink()` and `BW_*` in `server/htr_numpy.py` (an exact copy) |
+
+`server/alphabet_table.py` holds four character tables: 181 classes (the current `alphabet.py` with ō, `checkpoints/gold_stage1` and newer), 180 classes (`checkpoints/stage2/crnn_best.pt`, the default), 137 classes (used by `crnn_best_migrated.pt`) and 131 classes (`old_alphabet.py`, used by the older `crnn_best.pt`). The server counts the classes in the checkpoint and picks the matching table. When the checkpoint stores its alphabet fingerprint (`alphabet_hash`, newer checkpoints do), the server also checks that it matches the table. `x_stride` (2 or 4) is read from the checkpoint as well.
+
+**Grey or black-and-white input.** `train.py` stores the image preparation in every new checkpoint (`meta.preprocess`): `"bw"` means `binarize_ink` from `dataset.py`, `"gray"` the older autocontrast and invert. The server reads it and prepares each line the same way. `crnn_best_migrated.pt` stores nothing, so it gets `"gray"`, as it was trained. A new checkpoint trained in `"bw"` mode switches the server to black-and-white by itself; `/api/health` shows which mode is in use.
+
+If the model file no longer fits the server's copy, the server does not return wrong text: recognition fails, users see "Atpazīšana pašlaik nav pieejama", and the error log names the layer or the class count that does not match.
+
+## Running it on your computer
+
+### 1. Install Node.js and Python (one time)
+
+- Node.js **LTS** from https://nodejs.org (check with `node -v`)
+- Python 3.10 or newer from https://www.python.org (check with `python --version`)
+
+### 2. Install the packages (one time)
+
+Open a terminal in the `web-app` folder:
+
+```
 npm install
 pip install -r requirements.txt
+```
+
+### 3. Build and run the server
+
+```
 npm run build
 python server/app.py
 ```
 
-Atver `http://127.0.0.1:5000`. Tieši tas pats darbojas PythonAnywhere. Izstrādes režīms ar automātisku pārlādi, palaišana uz telefona un izvietošana PythonAnywhere ir aprakstīta failā [`web-app/README.md`](web-app/README.md).
+Open http://127.0.0.1:5000. This is exactly what runs on PythonAnywhere.
 
----
+For development with automatic reload, keep `python server/app.py` running and start `npm run dev` in a second terminal, then open http://localhost:5173. Requests to `/api` are passed on to the server on port 5000.
 
-## Modeļa izmantošana
+### Trying it on a phone
 
-Visas komandas tiek izpildītas mapē `latvian_htr/`.
+1. Connect the computer and the phone to the same Wi-Fi network.
+2. Run the server (`python server/app.py`) and, in a second terminal, `npm run dev:phone`. The terminal prints a "Network" address such as `http://192.168.1.20:5173`.
+3. Open that address on the phone.
 
-### 1. Sintētisko paraugu apskate
+### Developer panel
 
-```bash
-python synthetic_data.py
+Log in as an admin account (**cloudy** or **FxJzoE**) and add `?dev=1` to the address, for example http://localhost:5173/?dev=1. For any other visitor `?dev=1` does nothing. A panel appears at the bottom of the page where you can:
+
+- switch between the **real AI server** and the **mock** (sample text, no server needed),
+- choose a mock scenario (success, no handwriting found, poor quality, image rejected, service unavailable, never answers, unexpected error) and the simulated delay,
+- shorten the timeout to see the timeout message quickly,
+- switch the **language model** on or off for your own requests (everyone else gets the server's setting, `LVRA_LM`),
+- see the **last request**: every line image the server cut out, next to the text the AI read from it (and the raw reading when it differs: crossed-out marks, unsure words). Use this to check the line splitting. Only the admin accounts get the line images from the server.
+
+The panel is a developer tool. The admin account has no photo limit, and the mock never counts.
+
+### Accounts on your computer
+
+The accounts live outside the project in `~/lvra_data` (on Windows `%USERPROFILE%\lvra_data`). Create the admin account once, from the `web-app` folder:
+
+```
+python server/manage_users.py add cloudy
 ```
 
-Izveido 20 paraugus mapē `samples/` (`sample_0.png` … `sample_19.png`) un izdrukā to tekstus. Noder vizuālai ģeneratora pārbaudei. Mape `samples/` ir `.gitignore`, tā netiek iesniegta Git.
+It asks for the password twice (hidden). Other commands: `password <name>` (new password), `delete <name>` (deletes the account and its photo count, for example after a deletion request by email) and `list`.
 
-### 2. Sintētiskās datu kopas sagatavošana (ieteicams)
+## Deploying on PythonAnywhere (EU)
 
-```bash
-# vienreiz uzģenerēt kopu uz diska (izmanto visus procesora kodolus)
-python make_synth_dataset.py --out data/synth_30k --n 30000
+The free plan allows one web app, so the website and the AI run as one Flask app.
 
-# neobligāti: iepakot kopu vienā failā, ko apmācība lasa no RAM (pēc katras jaunas ģenerēšanas)
-python packed_lines.py data/synth_30k
+### 1. Build the website
+
+In the `web-app` folder: `npm run build`. This creates `web-app/dist`.
+
+### 2. Upload the files
+
+Sign in at https://eu.pythonanywhere.com. In the **Files** tab create `/home/user.name/LVRA` and upload into it:
+
+```
+/home/user.name/LVRA/web-app/server/        app.py, segmentation.py, line_detector.py, htr_numpy.py,
+                                            alphabet_table.py, lm_decode.py, confidence.py,
+                                            accounts.py, manage_users.py
+/home/user.name/LVRA/web-app/server/models/ PP-OCRv6_det_small.onnx, MODEL_LICENSE.md,
+                                            LICENSE-Apache-2.0.txt
+/home/user.name/LVRA/web-app/dist/          everything from dist (index.html, favicon.svg, assets/)
+/home/user.name/LVRA/web-app/requirements.txt
+/home/user.name/LVRA/latvian_htr/checkpoints/stage2/crnn_best.pt
+/home/user.name/LVRA/latvian_htr/data/lm_char6.json
 ```
 
-`make_synth_dataset.py` saglabā attēlus mapē `<out>/images/` un `<out>/labels.csv` ar kolonnām `filename,text,width`. Vienāds `--seed` dod vienādu kopu. `packed_lines.py` saglabā gatavus attēlus mapē `<kopa>/packed/`; ja `labels.csv`, `dataset.py` (arī komentāru izmaiņas), alfabēts vai `TARGET_HEIGHT` pēc iepakošanas mainās, `train.py` to pamana, lasa PNG failus un iesaka komandu pārpakošanai. Ģenerētās kopas (`data/synth_*/`) ir `.gitignore`.
+The zip `LVRA_SERVER_GOLD.zip` already holds exactly these files in these folders: upload it to `/home/user.name`, then in a Bash console run `cd ~` and `unzip -o LVRA_SERVER_GOLD.zip`. Replace `user.name` with your PythonAnywhere username, here and in the steps below. Do not upload `node_modules`. The free plan has little disk space, so upload only the one checkpoint the server uses. An easier way for many files: zip them on your computer, upload the zip, then in a **Bash console** go to the folder with `cd ~` and unpack it with `unzip` followed by the zip's name.
 
-### 3. Apmācība
+### 3. Install the Python packages
 
-```bash
-# no gatavas sintētiskās kopas (500 piemēri automātiski tiek atdalīti pārbaudei)
-python train.py --synth-data data/synth_30k --steps 20000
+Open a **Bash console** (Consoles tab) and run:
 
-# sintētiskie + reālie dati (10 % reālo rindu paliek tikai pārbaudei, reālās rindas veido ~30 % apmācības datu)
-python train.py --synth-data data/synth_30k --real-data data/real_dataset
-
-# pabeigt pārtrauktu apmācību tieši tur, kur tā apstājās (soļu skaitītājs, optimizētājs, lr, labākais rezultāts)
-python train.py --synth-data data/synth_30k --real-data data/real_dataset --steps 20000 --continue-from checkpoints/last.pt
-
-# apmēram 2 reizes ātrāk (platums CNN tiek saspiests 4 reizes, skat. model.py)
-python train.py --synth-data data/synth_30k --x-stride 4
+```
+pip3.10 install --user -r ~/LVRA/web-app/requirements.txt
 ```
 
-Bez `--synth-data` sintētiskie dati tiek ģenerēti apmācības laikā (katra rinda jauna, bet vajadzīgs jaudīgs procesors).
+Flask, numpy and Pillow are usually already installed there; the command then just confirms them. It also installs `onnxruntime` (about 17 MB download), which runs the line detector.
 
-| Parametrs | Noklusējums | Nozīme |
-| --- | --- | --- |
-| `--steps` | `20000` | Apmācības soļu skaits (1 solis = 1 batch) |
-| `--batch-size` | `64` | Piemēru skaits vienā solī |
-| `--lr` | `1e-3` | Sākotnējais mācīšanās ātrums |
-| `--synth-data` | nav | Mape ar gatavu sintētisko kopu (`labels.csv` + `images/`) |
-| `--val-data` | nav | Atsevišķa sintētiskā pārbaudes kopa (neobligāti) |
-| `--val-size` | `500` | Sintētisko pārbaudes piemēru skaits (atdala no `--synth-data`, ja `--val-data` nav norādīta; ģenerēšanas režīmā tiek uzģenerēti ar fiksētu `--seed`) |
-| `--real-data` | nav | Mape ar reālajiem datiem; apmācības daļa tiek pievienota sintētiskajiem |
-| `--real-val-fraction` | `0.1` | Reālo rindu daļa, kas **netiek izmantota apmācībā** un kalpo par godīgu pārbaudi (`0` = visas rindas apmācībai) |
-| `--real-share` | `0.3` | Vēlamā reālo rindu daļa apmācības datos (0..0.95). Gatavas kopas režīmā reālās rindas tiek atkārtotas vajadzīgo reižu skaitu, ģenerēšanas režīmā tiek ņemtas ar šādu varbūtību. `0` = reālās rindas tikai pārbaudei |
-| `--no-real-augment` | izslēgts | Neaugmentēt reālās apmācības rindas |
-| `--augment-strength` | `1.0` | Reizina katras augmentācijas varbūtību (`0.5` = maigāk) |
-| `--x-stride` | `2` jaunam modelim | Platuma saspiešana CNN: `2` vai `4` (ātrāk). Ar `--resume` pēc noklusējuma tiek ņemta čekpointa vērtība; atšķirīga vērtība ir kļūda |
-| `--no-amp` | izslēgts | Izslēdz mixed precision (fp16) |
-| `--num-workers` | atkarīgs no datora | Paralēlie datu sagatavotāji |
-| `--log-every` | `500` | Cik bieži izdrukāt zudumus |
-| `--checkpoint-every` | `1000` | Cik bieži saglabāt svarus un veikt pārbaudi |
-| `--checkpoint-dir` | `checkpoints` | Kur saglabāt čekpointus |
-| `--resume` | nav | Ielādē tikai **svarus** no čekpointa un sāk jaunu apmācību (jauns optimizētājs, soļi no 0): piemērots pārejai no sintētikas uz reālajiem datiem |
-| `--continue-from` | nav | Fails `last.pt`: turpina pārtrauktu apmācību **tieši tur, kur tā apstājās**. `--steps` ir kopējais soļu skaits. Nevar kombinēt ar `--resume` |
-| `--seed` | `0` | Nejaušības sākumvērtība, lai palaišanu varētu atkārtot |
-| `--early-stop` | `0` | Apstāties, ja pārbaude N reizes pēc kārtas neuzlabojas (`0` = izslēgts) |
+Then create the admin account (it asks for the password twice):
 
-Tabulā «nav» nozīmē, ka parametram nav noklusējuma vērtības.
-
-**Pārbaude un labākais čekpoints.** Pie katras čekpointa saglabāšanas modelis tiek pārbaudīts uz piemēriem, uz kuriem tas nemācās, un tiek izdrukāti loss, CER un WER. Ja norādīta `--real-data`, ir divas pārbaudes kopas: `synth` (sintētiskā) un `real` (atdalītās reālās rindas); `crnn_best.pt` tiek izvēlēts pēc **reālās** kopas CER. Ja reālo datu nav, to nosaka sintētiskā kopa (tā ir optimistiska: modelis, kas lasa sintētiku ar CER 0.01, var lasīt reālu rokrakstu ar CER 0.6).
-
-**Reālo datu sadalījums.** Sadalījumu nosaka tikai faila nosaukums (`split_real` failā `dataset.py`), tāpēc tas **nemainās, kad datu kopai pievieno jaunas rindas**, un `evaluate.py` izmanto tieši to pašu pārbaudes daļu. Faili, kuru nosaukums beidzas ar numuru, tiek grupēti blokos pa 50 (`REAL_SPLIT_BLOCK`) un bloks nonāk vienā daļā kopumā, jo blakus rindas parasti nāk no vienas lapas un viena rokraksta. Ja `--real-val-fraction` vai kopas izmērs ir tāds, ka pārbaudes daļa sanāk tukša, apmācībā tiek izmantotas visas rindas (par to tiek izdrukāts brīdinājums).
-
-Piezīmes par `--resume`: tiek ielādēti tikai **modeļa svari**, soļu skaitītājs sākas no 0, tāpēc jauni čekpointi var pārrakstīt vecos, ja `--checkpoint-dir` nav mainīts (izmantojiet atsevišķu mapi katram posmam). Ja čekpoints ir apmācīts ar citu alfabētu (kontrolē gan klašu skaitu, gan alfabēta jaucējkodu), `train.py`, `infer.py` un `evaluate.py` apstājas ar skaidru kļūdas ziņojumu; ja tas apmācīts ar citu ievades apstrādi (`PREPROCESS_MODE`), tiek izdrukāts brīdinājums.
-
-**Reālo rindu augmentācija un īpatsvars.** Reālo rindu ir maz, tāpēc katru reizi, kad reāla apmācības rinda tiek nolasīta, tā tiek nedaudz pārveidota (`augment.py`): horizontāla stiepšana, slīpums, neliels pagrieziens un perspektīva, tukšas malas, tintes biezums, kontrasts un spilgtums, ēnu gradients, izplūdums, troksnis, JPEG artefakti. Teksts nemainās, tāpēc etiķete paliek derīga. Pārbaudes rindas netiek augmentētas. Tā kā rindas atkārtojas, katra reize dod citu attēlu. Augmentācija tiek veikta **pirms** melnbaltās pārveidošanas, tāpēc tā vienlaikus apmāca modeli tikt galā ar ēnām un troksni.
-
-**Kas tiek rakstīts mapē `--checkpoint-dir`:**
-
-| Fails | Saturs |
-| --- | --- |
-| `crnn_step<N>.pt` | Svari + `x_stride` + meta (alfabēta jaucējkods, ievades apstrādes režīms); tos lasa `infer.py` un serveris |
-| `crnn_best.pt` | Labākais čekpoints pēc pārbaudes |
-| `last.pt` | Pilns apmācības stāvoklis priekš `--continue-from` (pārrakstās pie katra čekpointa, apmēram 3 reizes lielāks) |
-| `train_log.csv` | `step, loss, lr, ms_per_step, data_wait_pct, time`, viena rinda uz `--log-every` soļiem |
-| `validation_log.csv` | `step, set, loss, cer, wer, time`, viena rinda katrai pārbaudes kopai pie katra čekpointa |
-| `run_config.json` | Visi iestatījumi, torch versija, Git commit, ievades apstrādes parametri; pie `--continue-from` tiek papildināts |
-
-CSV failus var atvērt Excel vai izmantot grafikiem; pēc tiem ērti salīdzināt eksperimentus.
-
-### Ieteicamā apmācības secība
-
-1. **Sagatavošana.** Pirms sākšanas nofiksējiet alfabētu, uzlieciet `fonts/default.ttf` un apskatiet melnbaltās apstrādes rezultātu uz reāliem attēliem (`preview_preprocess.py`). Veiciet īsu pārbaudi (2000 soļi uz nelielas sintētikas), lai pārliecinātos, ka CER krītas un nav brīdinājumu par nezināmām rakstzīmēm.
-2. **1. posms: sintētika.**
-   ```bash
-   python make_synth_dataset.py --out data/synth_100k --n 100000
-   python make_synth_dataset.py --out data/synth_val --n 1000 --seed 1
-   python packed_lines.py data/synth_100k data/synth_val
-   python train.py --synth-data data/synth_100k --val-data data/synth_val --steps 40000 --x-stride 4 --checkpoint-dir checkpoints/stage1 --early-stop 8
-   ```
-3. **2. posms: reālie dati.** Mazāka sintētika, lai reālās rindas nenoslīkst:
-   ```bash
-   python make_synth_dataset.py --out data/synth_20k --n 20000 --seed 2
-   python train.py --synth-data data/synth_20k --real-data data/real_dataset --resume checkpoints/stage1/crnn_best.pt --lr 3e-4 --steps 20000 --checkpoint-dir checkpoints/stage2 --early-stop 8
-   ```
-   Sekojiet līdzi `[validation:real]`: ja tas pārstāj uzlaboties, bet sintētiskā pārbaude vēl krītas, modelis pārmācās uz sintētiku.
-4. **Gala pārbaude:** `python evaluate.py --checkpoint checkpoints/stage2/crnn_best.pt --beam-width 5`. Ja rezultāts apmierina, gala modeli var apmācīt uz visiem reālajiem datiem (`--real-val-fraction 0`) ar to pašu soļu skaitu.
-5. Atjaunojiet web serveri (skat. [Alfabēta maiņa](#alfabēta-maiņa)).
-
-### 4. Atpazīšana (inference)
-
-```bash
-python infer.py \
-  --checkpoint checkpoints/crnn_best.pt \
-  --image data/real_dataset/images/0001.png \
-  --beam-width 10
+```
+cd ~/LVRA/web-app
+python3.10 server/manage_users.py add cloudy
 ```
 
-`--beam-width` (noklusējums `5`) nosaka, cik labāko teksta variantu tiek saglabāti dekodēšanas laikā. Lielāka vērtība nozīmē vairāk pārbaudītu variantu un nedaudz lēnāku darbību. Parametra maiņa **neprasa modeļa pārtrenēšanu**.
+### 4. Create the web app
 
-Modelis paredzēts **vienai teksta rindai**, nevis visai lapai. Visas lapas sadalīšanu rindās veic web lietotne.
+**Web** tab, then **Add a new web app**, then **Manual configuration**, then **Python 3.10**.
 
-### 5. Kvalitātes novērtēšana (CER, WER)
+### 5. Edit the WSGI file
 
-```bash
-python evaluate.py --checkpoint checkpoints/crnn_best.pt
-python evaluate.py --checkpoint checkpoints/crnn_best.pt --real-data data/real_dataset --synthetic 500
-python evaluate.py --checkpoint checkpoints/crnn_best.pt --beam-width 5   # papildus Beam Search (lēns)
+On the Web tab, open the link **WSGI configuration file**, delete everything in it and paste:
+
+```python
+import os
+import sys
+
+os.environ.setdefault("LVRA_DATA_DIR", "/home/user.name/lvra_data/real_dataset")
+
+path = "/home/user.name/LVRA/web-app/server"
+if path not in sys.path:
+    sys.path.insert(0, path)
+
+from app import app as application
 ```
 
-Skripts izdrukā **CER** (Character Error Rate = labojumu skaits / pareizo rakstzīmju skaits) un **WER** (tas pats vārdu līmenī); mazāks ir labāk. Rezultāti tiek doti atsevišķi reālajām rindām un svaigi ģenerētiem sintētiskajiem paraugiem (`--synthetic`, noklusējums `200`, `0` = nepārbaudīt), kā arī dažiem piemēriem «correct / model».
+Save it.
 
-- Noklusējumā reālajiem datiem tiek izmantota **tikai atdalītā pārbaudes daļa** (`--real-split val`). `--real-split train` mēra uz apmācības daļas, `--real-split all` uz visām rindām (rezultāts ir optimistisks, jo modelis daļu rindu ir redzējis).
-- `--real-val-fraction` jābūt tādai pašai vērtībai kā `train.py` palaišanā (noklusējums abiem `0.1`).
-- Pamata mērījums izmanto **greedy** dekodēšanu; ar `--beam-width N` papildus tiek izdrukāts arī Beam Search rezultāts.
+### 6. Turn on HTTPS and reload
 
-### Alfabēta maiņa
+On the Web tab switch on **Force HTTPS** (copying to the clipboard needs HTTPS), then press **Reload**.
 
-Ja alfabētam (`alphabet.py`) pievieno vai noņem rakstzīmes, mainās klašu skaits un rakstzīmju numuri, tāpēc vecais čekpoints vairs neder: modelis jāapmāca no jauna. Kopš alfabēta paplašināšanas čekpointu pārnešanas rīka (`migrate_checkpoint.py`) vairs nav. Pēc alfabēta maiņas:
+### 7. Check
 
-1. pārgenerēt un pārpakot sintētiskās kopas (`python make_synth_dataset.py ...`, `python packed_lines.py ...`);
-2. apmācīt modeli no nulles (`python train.py ...`);
-3. atjaunot rakstzīmju tabulu `web-app/server/alphabet_table.py` un nomainīt čekpointu serverī. Serverim ir sava kopija gan rakstzīmju tabulai, gan arhitektūrai, gan attēla sagatavošanai (`htr_numpy.py`); tām jāsakrīt ar `alphabet.py`, `model.py` un `dataset.py`.
+- https://user.name.eu.pythonanywhere.com/api/health should show `true` for `website_built`, `checkpoint_found`, `detector_found` and `lm_found`. `model_loaded` and `detector_loaded` turn `true` after the first recognition, and `preprocess` then shows `gray` or `bw`.
+- https://user.name.eu.pythonanywhere.com shows the app.
+- If something fails, the Web tab has an **Error log** link.
 
----
+### Updating
 
-## Kā modelis darbojas
+- Website changed: `npm run build`, upload the new `dist` folder (replace the old one), press **Reload**.
+- Server code changed: upload the changed files from `server/`, press **Reload**. The accounts and counts in `~/lvra_data` stay as they are.
+- Language model for everyone: in the WSGI file add `os.environ.setdefault("LVRA_LM", "1")` under the `LVRA_DATA_DIR` line and press **Reload** (`"0"` or no line = off). `/api/health` shows `lm_on`. It needs about 80 MB more memory and about 0.02 s per line.
+- New model: the simplest way is to upload the new weights into `latvian_htr/checkpoints/stage2/` under the name `crnn_best.pt` (replacing the old file) and press **Reload**. For `checkpoints/gold_stage1/crnn_best.pt` (181 classes) the server already has the table. The grey or black-and-white preparation and the character table follow the checkpoint by themselves. To use a file with another name, add an `LVRA_CHECKPOINT` line to the WSGI file, written like the `LVRA_DATA_DIR` line, with the full path of the new file. If `alphabet.py`, `model.py`, `TARGET_HEIGHT` or the image preparation changed, update the server first (see "Keep the server in sync with latvian_htr").
 
-Izmantota **CRNN** arhitektūra (konvolucionāls tīkls + rekurents tīkls) ar **CTC** zudumu funkciju. CNN un BiLSTM ir savienoti **secīgi**: CNN izvade ir BiLSTM ievade.
+## Server API
 
-```text
-Attēls [B, 1, 64, W]
-   │
-   ▼  CNN: vizuālo pazīmju iegūšana, augstums 64 → 1
-[B, 512, 1, W/2]      (ar x_stride 4: W/4)
-   │
-   ▼  attēla platums kļūst par laika asi T = W / 2 (vai W / 4)
-[T, B, 512]
-   │
-   ▼  2 × BiLSTM (hidden = 256): konteksts abos virzienos
-[T, B, 512]
-   │
-   ▼  Linear → log_softmax
-[T, B, NUM_CLASSES]   rakstzīmju varbūtības katrā solī (pašlaik 176)
-   │
-   ▼  CTC dekodēšana (Greedy vai Beam Search)
-Teksts
+`POST /api/recognize`, `multipart/form-data`:
+
+| Field | Content |
+|---|---|
+| `image` | the photo (JPEG or PNG), rotated and scaled by the browser to fit 1920 x 1080 |
+| `training_consent` | `true` or `false` |
+| `dev` | `1` from the developer panel; only the admin accounts get the line images back |
+| `lm` | `1` or `0` from the developer panel: language model on or off for this request (admins only) |
+
+Answer `200`: JSON `{"lines": ["first line", ...], "words": [[{"text", "confidence", "category"}, ...], ...], "remaining": 2, "lm": false}` (crossed-out word marks `¤` removed, unreadable words `???`, unsure words with the second choice letter; `words` per line, category 1 unreadable, 2 not sure, 3 sure; `remaining` is `null` for the admins; `lm` = language model used). For the admins with `dev=1` also `"crops"`: the line images as PNG data URLs, and `"raw"`: the text exactly as the model read it. Errors: JSON `{"error": "<code>"}` with `INVALID_IMAGE` (400/413), `NO_TEXT_FOUND` (422), `POOR_QUALITY` (422, more than 100 lines), `LIMIT_REACHED` (429, no free photos left) or `SERVICE_UNAVAILABLE` (503). The web app shows each code as a Latvian message. A photo is counted only after it was recognised.
+
+Limits: 16 MB per request, photos up to 4000 px on the long side (larger ones are refused; anything above 1920 x 1080 is scaled down).
+
+Accounts (JSON in and out, login kept in a signed cookie for 30 days):
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET /api/me` | | `{"user", "admin", "remaining", "limit", "period"}` |
+| `POST /api/register` | `{"username", "password"}` | the same as `/api/me`, logged in; or `BAD_USERNAME`, `BAD_PASSWORD` (400), `USERNAME_TAKEN` (409) |
+| `POST /api/login` | `{"username", "password"}` | the same as `/api/me`; or `BAD_LOGIN` (401), `TOO_MANY_ATTEMPTS` (429, 10 wrong passwords in 15 minutes) |
+| `POST /api/logout` | | the same as `/api/me`, logged out |
+
+User names: 4 to 20 characters, English letters and digits, not case sensitive ("Anna" = "anna"). "cloudy" and "fxjzoe" cannot be registered on the website. Passwords: at least 8 characters with at least one digit and one special symbol. POST requests from other websites are refused (`FORBIDDEN`, 403).
+
+`GET /api/health`: JSON with `website_built`, `checkpoint_found`, `model_loaded`, `preprocess`, `detector_found`, `detector_loaded`.
+
+Settings (environment variables, all optional): `LVRA_HTR_DIR` (folder of the AI code, default `../latvian_htr`), `LVRA_CHECKPOINT` (default `checkpoints/stage2/crnn_best.pt` in `LVRA_HTR_DIR`), `LVRA_LM` (`1` = language model on for everyone, default off), `LVRA_LM_FILE` (default `data/lm_char6.json` in `LVRA_HTR_DIR`), `LVRA_DATA_DIR` (default `~/lvra_data/real_dataset`), `LVRA_STATE_DIR` (accounts and counts, default `~/lvra_data`), `LVRA_SECRET_KEY` (signs the login cookie; by default a random key is made once and kept in `~/lvra_data/secret_key`).
+
+Files in `~/lvra_data` (never inside the project, so never on GitHub): `users.json` (user name and werkzeug password hash), `usage.json` (photos used per account and per random browser id), `secret_key`.
+
+## Training data
+
+Only for users who chose **Piekrītu visiem noteikumiem** (`training_consent=true`), the server adds the lines to `/home/user.name/lvra_data/real_dataset`:
+
+```
+real_dataset/
+  labels.csv     filename,text
+  images/        20261108_161530_k3f9a2_0001.png, ...
 ```
 
-| Daļa | Fails | Apraksts |
-| --- | --- | --- |
-| Alfabēts | `alphabet.py` | Rakstzīmju ↔ indeksu tabula, `encode`, `decode_greedy`, `decode_beam_search`, `strip_struck` |
-| CNN | `model.py` → `CNNBackbone` | Konvolūcijas + MaxPool; platumu saspiež vienreiz (×2) vai divreiz (×4, `x_stride=4`), augstumu līdz 1 |
-| BiLSTM + Linear | `model.py` → `BiLSTMHead` | 2 slāņi, divvirzienu; izvada rezultātu katrai rakstzīmei |
-| Modelis | `model.py` → `CRNN` | Savieno abas daļas; `output_length(W)` = `max(W // 2, 1)` vai `max(W // 4, 1)` |
-| Čekpointi | `model.py` → `save_checkpoint`, `load_checkpoint`, `load_model`, `check_num_classes` | Čekpointā tiek saglabāti svari, `x_stride`, soļa numurs un meta (alfabēta jaucējkods, ievades apstrādes režīms); tiek nolasīts arī vecais formāts (tikai svari); alfabēta neatbilstība tiek konstatēta ar skaidru kļūdu |
-| Datu ielāde | `dataset.py` | `SyntheticHTRDataset`, `LineFolderDataset`, `split_real`, `BucketBatchSampler`, `SyntheticBucketStream`, `collate_batch`, `image_to_uint8` (melnbaltā apstrāde), `open_line_image` |
-| Augmentācija | `augment.py` | `augment_line`: reālo apmācības rindu izmaiņas (tikai apmācībā) |
-| Metrikas | `metrics.py` | `edit_distance`, `cer`, `wer` |
+This is the format `latvian_htr/train.py --real-data` reads. The `text` column holds the **AI's guess** (crossed-out word marks `¤` kept). The Slepie team checks the images and corrects the text before training. Download the folder from the Files tab (or zip it in a Bash console: `cd ~/lvra_data && zip -r real_dataset.zip real_dataset`).
 
-Čekpointos, kas pašlaik atrodas repozitorijā, `x_stride = 4`. Jauna modeļa `x_stride` noklusējums ir `2` (precīzāk), `--x-stride 4` apmācību paātrina aptuveni divas reizes. `x_stride` tiek saglabāts čekpointā, un serveris abus režīmus nolasa no tā.
+The photo itself is never saved, and the saved lines are not linked to any account. With `training_consent=false` nothing from the photo is written to disk.
 
-### Attēla sagatavošana
+## Architecture
 
-Gan apmācībā, gan atpazīšanā attēls tiek apstrādāts vienādi (`open_line_image` un `image_to_uint8` failā `dataset.py`):
-
-1. pārveidošana pelēktoņos;
-2. mērogošana līdz **64 px augstumam** (proporcijas saglabātas);
-3. **pārveidošana melnbaltā** (`binarize_ink`, režīms `PREPROCESS_MODE = "bw"`): tiek novērtēts papīra tonis ap katru pikseli (maksimuma filtrs noņem tievos triepienus, izpludināšana to izlīdzina), un par tinti tiek uzskatīti pikseļi, kas ir vismaz 25 % tumšāki par apkārtējo papīru (slieksnis pēc Otsu, ierobežots no 0.25 līdz 0.70). Tā tiek noņemta krāsa, papīra nokrāsa, ēnas, rūtiņu un līniju lapas rūtiņas un troksnis; paliek tikai tinte (255) un papīrs (0) ar nedaudz mīkstinātām malām. Ja rindā nav redzamas tintes, rezultāts ir tukšs attēls;
-4. tensors `[1, 64, W]`, kur fons = 0, tinte ≈ 1.
-
-**Pirms apmācības vienmēr apskatiet rezultātu uz saviem reālajiem attēliem:**
-
-```bash
-python preview_preprocess.py data/real_dataset/images --n 40        # → preprocess_preview.png
-python preview_preprocess.py data/real_dataset/images --augment     # kā redz modelis apmācībā
+```
+User interface          src/App.tsx, src/components/*
+                        (short Latvian texts in src/i18n/lv.ts,
+                         terms in TermsDialog.tsx, privacy notice in PrivacyNotice.tsx,
+                         login and sign-up in AuthDialog.tsx)
+Look                    src/styles.css (dark theme), logo font Caveat (@fontsource/caveat, bundled)
+Consent                 src/consent/consentStorage.ts (browser localStorage, versioned)
+Accounts                src/account/account.ts (API calls, rules), src/account/useAccount.ts
+Screen state            src/app/appState.ts, src/app/useLvraApp.ts
+Image handling          src/image/imageProcessing.ts (rotate, scale, JPEG), src/image/imageSize.ts
+Recognition entry       src/recognition/recognizeHandwriting.ts (timeout, cancel)
+Recognition service     src/recognition/types.ts (interface)
+                        src/recognition/serverRecognitionService.ts (the real AI)
+                        src/recognition/mockRecognitionService.ts (sample text)
+                        src/recognition/createRecognitionService.ts (picks the service)
+Recognised text         src/recognition/segments.ts (uncertain word highlighting)
+Editing and copying     src/editor/editorDom.ts, src/components/ResultEditor.tsx,
+                        src/components/ResultTabs.tsx, src/utils/clipboard.ts
+Server                  server/app.py (routes), server/segmentation.py (line splitting),
+                        server/line_detector.py (finds the lines),
+                        server/htr_numpy.py (model), server/alphabet_table.py,
+                        server/lm_decode.py (language model), server/confidence.py (word confidence),
+                        server/accounts.py (accounts, limits), server/manage_users.py
 ```
 
-Katram attēlam tiek parādīts oriģināls (augšā) un tas, ko redz modelis (apakšā). Konsolē tiek uzskaitītas rindas ar aizdomīgi maz vai daudz tintes. Triepieniem, diakritiskajām zīmēm un punktiem jāsaglabājas, bet rūtiņām un ēnām nedrīkst pārvērsties par tinti. Ja triepieni pazūd, samaziniet `BW_MIN_T` (`dataset.py`); ja palicis pārāk daudz fona, palieliniet to un pārbaudiet vēlreiz. Pārbaudē ar stipri augmentētām sintētiskām rindām redzēts, ka blāvi triepieni kopā ar ēnu un blāvu kontrastu var daļēji pazust, un tumšas rūtiņu līnijas var palikt kā punktēta līnija; ja reālajiem attēliem tā notiek bieži, mazāk augmentējiet (`--augment-strength 0.5`) vai pielāgojiet `BW_*`.
+Errors from every layer use one set of codes (`src/recognition/errors.ts`). The UI turns each code into a plain Latvian message, so no technical error text reaches the user.
 
-Režīms `"gray"` (vecā apstrāde: pelēktoņi + `autocontrast` + inversija) ir saglabāts salīdzināšanai. Režīms tiek ierakstīts katrā čekpointā, un `infer.py` / `evaluate.py` / `train.py` brīdina, ja tas neatbilst.
+Fixed product values are in `src/config/config.ts`: backend (`server` or `mock`), 60 s timeout per photo, uncertain word highlighting (on, below 0.85), 1920 x 1080 limit, 50 MB for all photos together, account rules, terms version, privacy contact email. The photo limits (3, 5 per day) are in `server/accounts.py`.
 
-> **Serveris.** Web serverim ir sava šī soļa kopija (`web-app/server/htr_numpy.py`), un tai jādara **tieši tas pats**, citādi modelis saņems attēlus, kādus tas nekad nav redzējis. Funkcija `binarize_ink` izmanto tikai `numpy` un `Pillow`, tāpēc to var pārnest uz serveri bez izmaiņām (parametri `BW_*` jāpārņem kopā ar to).
->
-> Ja kopas ir iepakotas ar `packed_lines.py`, pēc `PREPROCESS_MODE` vai `BW_*` maiņas tās jāpārpako.
+## Line splitting
 
-### Mainīga platuma attēli
+`server/segmentation.py` splits each photo into line images on the server, with numpy and Pillow. Where the lines are is decided by a small neural network (`server/line_detector.py`).
 
-`BucketBatchSampler` vienā batch saliek līdzīga platuma rindas, tāpēc papildināšanas ar nullēm ir maz. Lai CTC neuztvertu papildinājumu kā saturu, `train.py` katram piemēram aprēķina individuālu `input_length` (`model.output_lengths`).
+1. **Lighting:** evens out the lighting, so paper becomes white and shadows disappear.
+2. **Ink shapes:** marks the ink and finds the separate ink shapes. Shapes that are not writing are thrown away: anything touching the left or right edge of the photo (table, neighbouring page, fingers), large shapes at the top or bottom edge, a finger coming in from below, page outlines, long printed or ruled lines and filled patches.
+3. **Straightening:** measures how much the writing is tilted (up to 12 degrees either way) and straightens the photo, so the lines run level. The line images are cut from the straightened photo.
+4. **Finding the lines:** the line detector looks at the cleaned, straightened page and marks a thin band through the middle of every text line. Every ink shape goes to the band it touches. Parts of one line that came out as separate bands (a wide gap between words) are joined when they lie at the same height. A tall shape that reaches into two bands (a long descender touching the line below) is cut between them.
+5. **Small marks:** shapes that touch no band go to a line too. A diacritic goes with the letter right over or under it (a hacek or macron with the letter below, a cedilla of ķ, ļ, ņ with the letter above), a period or comma with the line whose baseline it sits on. A word the detector missed becomes a line of its own.
+6. **Cutting out:** cuts out each line with a margin. The ink of the lines above and below that falls inside the rectangle is painted white, so every image holds exactly one line.
 
-> **Ja maināt CNN** (pooling vai kernel izmērus), jāpielāgo arī `CRNN.output_length` un `output_lengths`, citādi CTC saņems nepareizus garumus. Serverī tas pats jāatspoguļo failā `web-app/server/htr_numpy.py`.
+### The line detector
 
-### CTC un dekodēšana
+The detector is PaddleOCR's text detection network PP-OCRv6 det small, as the ONNX file that RapidOCR distributes: about 10 MB, Apache License 2.0 (`server/models/MODEL_LICENSE.md`). It runs with `onnxruntime` on the CPU, no PyTorch. The page is scaled to 1280 pixels on its longer side for the network. The model is loaded on the first recognition. If the model file is missing or cannot be run, the server answers `SERVICE_UNAVAILABLE`; there is no fallback to the old rules.
 
-CTC ļauj apmācīt modeli, nenorādot, kur attēlā atrodas katrs burts. Modelis katrā laika solī izvēlas rakstzīmi vai `blank`.
+Why it was added: the old rules grouped the shapes into lines by their position alone. On real handwriting, diacritics floating high over a line (the hacek of Š, the macron of ā) came out as "lines" of their own, and their letters lost them. On the test page "Šis vispār nav mans pirmais rokraksts..." the old rules gave 15 line images for 8 lines; with the detector it is 8, with every diacritic and period in its line.
 
-- **Greedy** (`decode_greedy`): katrā solī ņem visvarbūtīgāko klasi, sakļauj atkārtojumus, noņem `blank`. Izmanto pārbaude apmācības laikā un `evaluate.py`.
-- **CTC Prefix Beam Search** (`decode_beam_search`): saglabā `beam_width` labākos teksta prefiksus. Izmanto `infer.py` un serveris; `evaluate.py` to izmanto ar `--beam-width`.
+### Other fixes from the browser version
 
-### Apmācības cikls
+For letters that came out **white** (vanished into the background) in the browser version:
 
-`train.py` izmanto `Adam`, `CTCLoss(blank=0, zero_infinity=True)`, gradientu ierobežošanu (norma 5.0) un `PlateauScheduler` (ik pēc 200 soļiem pārbauda vidējo zudumu; ja tas neuzlabojas, `lr` tiek samazināts uz pusi). Uz CUDA tiek izmantota mixed precision (fp16) ar `GradScaler`. Pārbaudes un labākā čekpointa izvēle ir aprakstīta sadaļā [Apmācība](#3-apmācība); pārējie čekpointi tiek saglabāti kā `crnn_step<N>.pt`; ar `--early-stop N` apmācība apstājas, ja pārbaude N reizes pēc kārtas neuzlabojas.
+- The "filled patch" rule threw away short letters written with a thick pen (n, m, u, a), because they fill most of their box. A shape now has to be clearly bigger than a letter and almost solid to count as a patch.
+- Step 6 kept only the ink it had detected and painted everything else white, so faint strokes and light pen disappeared. Now each line keeps its own ink with a wider soft edge, faint letter-sized marks inside its letter band, and letter-sized shapes that step 2 threw away but that sit right inside the line. Only other lines' ink and real non-writing are removed.
 
----
+The crop is greyscale (paper white, ink dark). `prepare_line()` in `server/htr_numpy.py` then makes the network input the checkpoint expects: grey (autocontrast) or black-and-white (`binarize_ink`). The line images saved for training are these greyscale crops.
 
-## Dati
+### Speed and limits
 
-### Rakstzīmju kopa
-
-`alphabet.py` definē rakstzīmju grupas un no tām izveido sakārtotu sarakstu `CHARS`; kopā ar `blank` (indekss 0) tas dod `NUM_CLASSES` klases (pašlaik **176**). Grupas:
-
-- latviešu burti ar diakritiskajām zīmēm (`ā č ē ģ ī ķ ļ ņ š ū ž`), lielie un mazie;
-- `q w x y` (un lielie);
-- cipari `0` līdz `9`;
-- reti burti `ö ü Ç Ć`;
-- atstarpe un pamata pieturzīmes `. , ! ? - : ; ( ) " ' / •`;
-- tipogrāfiskās zīmes: pēdiņas `„ “ ” ‚ ‘ ’ ‹ › « »`, domuzīmes `– — −`, daudzpunkte `…`, `·`, `′ ″`, `` ` ´ ``, `¡ ¿`;
-- iekavas `[ ] { }` un tastatūras simboli `* _ + = < > @ # % & ^ ~ | \`;
-- matemātikas un citi simboli `± × ÷ ≠ ≤ ≥ ≈ ∞ √ ° ‰ ← → ↑ ↓ ⇒`, augšraksti un daļskaitļi `² ³ ¹ ¼ ½ ¾`;
-- `§ ¶ © ® ™ №` un valūtas `€ $ £ ¥ ¢`;
-- speciālais simbols **`¤`** (`STRIKE_MARK`), kas norāda **pārsvītrotu vārdu**.
-
-Funkcija `strip_struck(text)` noņem `¤` no gala teksta (`"Ekonomika ¤ tirgus"` → `"Ekonomika tirgus"`).
-
-Ja teksts satur rakstzīmi ārpus šīs kopas, `encode` izmet `ValueError`; `LineFolderDataset` šādas rindas izlaiž un izdrukā brīdinājumu ar to sarakstu.
-
-### Reālie dati
-
-Atrodas `latvian_htr/data/real_dataset/`:
-
-```text
-data/real_dataset/
-├── labels.csv          # kolonnas: filename,text
-└── images/
-    ├── 0001.png
-    └── ...
-```
-
-Latviešu teksts sintētisko datu vārdiem ir failā `latvian_htr/data/corpus.txt`.
-
-Pašlaik mapē `images/` ir **5677 rindu attēli** (`0001.png` līdz `5677.png`), katrs attēls ir viena rinda. Datu kopa tiek papildināta, tāpēc precīzs rindu skaits jāskata `labels.csv` (ierakstu skaits tur var atšķirties no failu skaita, ja daļa rindu vēl nav marķēta vai ir izlaistas).
-
-`labels.csv` formāts (UTF-8):
-
-```csv
-filename,text
-0001.png,Ekonomika izdala (3 vai 4) tirgus dalībniekus
-0002.png,"1,3,5,7 - reala ekonomika,"
-```
-
-Teksts nedrīkst saturēt rakstzīmes ārpus alfabēta. Pārsvītrotu vārdu marķēšanai izmanto `¤`.
-
-> Attēli, `labels.csv` un čekpointi repozitorijā tiek glabāti ar **Git LFS** (skat. `.gitattributes`). Pēc klonēšanas jāizpilda `git lfs pull`, citādi tie būs tikai ~130 baitu atsauces faili.
-
-### Marķēšanas noteikumi
-
-Reālo datu rindas tiek marķētas pēc šādiem principiem:
-
-- teksts tiek pārrakstīts **tieši tā, kā tas uzrakstīts attēlā**: bez gramatikas un pareizrakstības labošanas un bez vārdu «pielāgošanas» pareiziem latviešu vārdiem; autora kļūdas paliek etiķetē;
-- viens attēla fails = viena teksta rinda; faila nosaukums sastāv no četriem cipariem (`0042.png`), numerācija turpinās bez atkārtojumiem;
-- tiek pārrakstīts tikai **audzēkņa rokraksts**: skolotāja sarkanie labojumi, atzīmes un punkti etiķetē netiek iekļauti;
-- **pārsvītrotie vārdi** dažās partijās etiķetē tika **izlaisti** (nevis aizvietoti ar `¤`), bet rindas, kurās pārsvītrota lielākā daļa teksta, netika iekļautas vispār. Ja vēlaties, lai modelis mācītos atpazīt svītrojumus, šajās vietās jāliek `¤` (skat. [Rakstzīmju kopa](#rakstzīmju-kopa));
-- vārdi, kurus attēlā nevar droši izlasīt, ir pārrakstīti pēc labākā minējuma; tos vēlams pārbaudīt ar zemāk aprakstīto rīku;
-- etiķetē drīkst būt tikai alfabēta rakstzīmes. Pārbaudes rīks alfabētu **nepārbauda**, tāpēc pirms apmācības jāpārliecinās, ka nav brīdinājumu «skipped … lines with characters that are not in the alphabet».
-
-### Marķējuma pārbaudes rīks
-
-`verity_labels.py` ir neliela darbvirsmas programma (Python + Tkinter, tumšā tēma), kas ļauj rindu pa rindai pārbaudīt un labot `labels.csv`, vienlaikus redzot attēlu, un iesniegt labojumus Git.
-
-```text
-┌───────────────────────────┬──────────────────────────────────┐
-│ 42 / 5677                 │                                  │
-│ 0042.png                  │                                  │
-│ ┌───────────────────────┐ │        rindas attēls             │
-│ │ rindas teksts         │ │   (tālummaiņa, pārvietošana,     │
-│ │ (var labot)           │ │    apgriešana)                   │
-│ └───────────────────────┘ │                                  │
-│ [Crop] [Original]         │                                  │
-│ [Deselect] [Delete]       │                                  │
-│ [Commit & Push to Git]    │                                  │
-└───────────────────────────┴──────────────────────────────────┘
-```
-
-**Palaišana** (mapē `latvian_htr/`):
-
-```bash
-pip install pillow opencv-python-headless
-python verity_labels.py
-```
-
-Tkinter ir Python standarta komplektā (Windows). Ceļi tiek noteikti attiecībā pret faila atrašanās vietu: rīks lasa `data/real_dataset/labels.csv` un attēlus no `data/real_dataset/images/`, tātad darbojas jebkurā datorā bez ceļu maiņas. Logā ir arī nelieli GIF / video lauki, kuru faili tiek ņemti no mapes `latvian_htr/prikol/` (tāpēc vajadzīgs `opencv`). Git komandām rīks meklē `git` sistēmas `PATH` un standarta Windows ceļos (`C:\Program Files\Git\cmd\git.exe` u. c.).
-
-**Taustiņi un darbības**
-
-| Darbība | Taustiņš / vadīkla |
-| --- | --- |
-| Saglabāt labojumu un pāriet uz nākamo rindu | `Enter` |
-| Iepriekšējā / nākamā rinda bez labojuma | `Alt+←` / `Alt+→` (vai `Ctrl+←` / `Ctrl+→`) |
-| 10 rindas atpakaļ / uz priekšu | `PageUp` / `PageDown` |
-| Pāriet uz numuru vai faila nosaukumu (piem., `0215`) | `Ctrl+F` |
-| Saglabāt `labels.csv` nekavējoties | `Ctrl+S` |
-| Atcelt labojumus pašreizējā rindā (atgriezt sākotnējo tekstu) | `Ctrl+Z` |
-| Apgriezt attēlu pēc iezīmētās zonas | `Ctrl+R` vai poga «Crop» |
-| Atgriezt neapgriezto oriģinālu | `Ctrl+B` vai poga «Original» |
-| Noņemt iezīmējumu | `Esc` vai poga «Deselect» |
-| Tuvināt / attālināt attēlu | `Ctrl` + peles ritenis, `Ctrl+=` / `Ctrl+-` |
-| Atgriezt sākotnējo mērogu | `Ctrl+0` |
-| Pārvietot attēlu | peles ritenis (`Shift` + ritenis horizontāli), vilkšana ar labo vai vidējo pogu |
-| Dzēst rindu **un attēla failu** | poga «Delete» (ar apstiprinājumu) |
-| Saglabāt, izveidot commit un nosūtīt (push) uz Git | poga «Commit & Push to Git» |
-
-**Attēla apgriešana.** Attēlā ar nospiestu kreiso peles pogu jāiezīmē zona (dzeltens raustīts rāmis) un jānospiež `Ctrl+R`. Apgrieztais attēls **uzreiz pārraksta failu** mapē `images/`; pirms pirmās apgriešanas oriģināls tiek nokopēts mapē `images/_originals/`. Pie faila nosaukuma parādās atzīme «[apgriezts]». Atgriežot oriģinālu (`Ctrl+B`), kopija no `_originals/` tiek atjaunota un dzēsta.
-
-**Saglabāšana.**
-
-- Attēla apgriešana tiek saglabāta uz diska **nekavējoties**.
-- Teksta labojumi tiek ierakstīti `labels.csv` pie `Enter`, `Ctrl+S` un loga aizvēršanas. Pārvietojoties ar `Alt+←/→` vai `PageUp/PageDown`, labojums tiek atcerēts programmā, bet failā parādās pie nākamā `Enter` / `Ctrl+S` / aizvēršanas.
-- Pirms pirmās saglabāšanas tiek izveidota rezerves kopija `labels.csv.bak`.
-- Pozīcija tiek atcerēta failā `images/.verify_progress`, loga iestatījumi failā `images/.verify_settings.json`; nākamreiz programma turpina no tās pašas rindas.
-- Poga «Commit & Push to Git» vispirms saglabā `labels.csv`, tad izpilda `git add` mainītajiem failiem (`labels.csv` un `images/`, bez `_originals/`, `.verify_progress` un `.verify_settings.json`) un `git commit` ar ziņojumu `real data 0.<N> checked till <fails>`, kur `<N>` ir par 1 lielāks par lielāko līdz šim izmantoto versiju vēsturē. Pēc tam tiek izpildīts `git push` (ja tas neizdodas, tiek mēģināts `git push -u origin <zars>`); ja push neizdodas, commit paliek lokāli un rīks parāda kļūdu.
-
-`labels.csv.bak`, `.verify_progress`, `.verify_settings.json` un `_originals/` ir lokāli darba faili, un tie ir pievienoti `.gitignore`.
-
-> Ja pēc apgriešanas atkārtoti palaižat attēlu sagriešanas skriptu, tas var pārrakstīt apgrieztos failus; oriģināli paliek `_originals/`.
-
-### Sintētiskie dati
-
-`synthetic_data.py` katru reizi ģenerē jaunu piemēru:
-
-1. izvēlas fontu no `fonts/` un tekstu, ko šis fonts kopā ar **rezerves fontu** spēj uzzīmēt. Ja rindas fontam nav glifa kādai rakstzīmei (piemēram, `ö`, `§`, `€`), šī rakstzīme tiek uzzīmēta ar rezerves fontu, kura izmērs tiek pielāgots rindas fonta mazo burtu augstumam; rinda šādā gadījumā vienmēr tiek zīmēta «burtu pa burtam». Rakstzīme tiek izslēgta tikai tad, ja tās nav **nevienā** no abiem fontiem (`font_charset`, `drawable_charset`);
-2. salasa nejaušu «rindu» no `data/corpus.txt` vārdiem (ap 7 % gadījumu skaitļi, ap 3 % simbolu izteiksmes, piemēram, `§ 12`, `25°C`, `x ≥ 3`, `5 × 4`, `½`, retāk romiešu cipari, un ap 6 % **nejaušas virknes, kas nav vārdi** (`bģtsž`, `MĪZŽPČ`, `A7k2`, `u.c.`), lai modelis mācītos nolasīt jebkuru tekstu, nevis «uzminēt» ticamu vārdu);
-3. 80 % rindu zīmē **burtu pa burtam** ar nelielām izmēra, augstuma un slīpuma svārstībām; puse no tām ar savienotiem burtiem (kursīvs);
-4. 20 % rindu satur pārsvītrotus vārdus (līnija, murgojums, krusti, vairākas līnijas). 60 % svītrojumu ir «kļūdas» (pārrakstīšanās, trūkstoša vai lieka diakritiskā zīme, sajaukti burti), virs kurām mazākiem burtiem uzrakstīts pareizais vārds; etiķetē ir pareizais vārds. Svītrojumi bez labojuma etiķetē tiek aizvietoti ar `¤`;
-5. pievieno burtnīcas lapas foto imitāciju: rūtiņu vai līniju papīru, nevienmērīgu apgaismojumu, viļņainu rindu, troksni, izplūdumu un JPEG artefaktus (pēc samazināšanas līdz 64 px).
-
-**Rezerves fonta izvēle** (`default_font()`), kārtībā:
-
-1. fails `fonts/default.ttf` vai `fonts/default.otf`, ja tāds ir (ieteicams: tad dati izskatās vienādi uz katra datora; piemērots, piemēram, DejaVu Sans, kas aptver visas alfabēta rakstzīmes). Šis fonts netiek izmantots kā parasts rokraksta fonts;
-2. sistēmas fonts ar vislielāko rakstzīmju pārklājumu (Linux: DejaVu Sans; Windows: Arial / Segoe UI; macOS: Arial);
-3. fonts no `fonts/` ar vislielāko pārklājumu.
-
-Rezerves fonts tiek meklēts tikai pirmās vajadzības brīdī, tāpēc `synthetic_data.py` imports vairs nekrīt, ja sistēmā nav piemērota fonta. Kļūda tiek izmesta tikai tad, ja nav neviena fonta vispār.
-
-Mapē `fonts/` pašlaik esošie fonti neaptver visas jaunās rakstzīmes (piemēram, bultiņas `← → ↑ ↓ ⇒` nav nevienā no tiem). Šīs rakstzīmes parādās sintētiskajos datos tikai tad, ja tās ir rezerves fontā; ar DejaVu Sans tās ir.
-
-Sintētiskie dati ir paredzēti, lai modelis varētu mācīties, kamēr trūkst reālā rokraksta. **Tie neaizvieto īstu cilvēku rokrakstu.**
-
----
-
-## Web lietotne
-
-React + Vite + TypeScript lietotne un Flask serveris mapē `web-app/`. Visi lietotāja teksti ir latviešu valodā (`src/i18n/lv.ts`, garie teksti `TermsDialog.tsx` un `PrivacyNotice.tsx`); izstrādātāju dokumentācija ir angļu valodā failā [`web-app/README.md`](web-app/README.md).
-
-**Lietotāja ceļš:** pirmajā apmeklējumā «Lietošanas noteikumi» (piekrišana AI apmācībai ir brīvprātīga) → izvēlēties vienu vai vairākus attēlus vai uzņemt foto → priekšskatījums (var pagriezt, noņemt, pievienot vēl) → **Atpazīt tekstu** → progress ar atcelšanu → rezultāts, ko var labot (vairākiem foto katram sava cilne) → **Kopēt tekstu** / **Kopēt visu**.
-
-Svarīgākais:
-
-- attēls pārlūkā tiek pagriezts un samazināts līdz 1920 × 1080 (portretā 1080 × 1920);
-- pārlūks sadala foto **rindās** (`src/image/lineSegmentation.ts`): izlīdzina apgaismojumu, atrod tintes formas, izmet malu objektus (galds, blakus lapa, pirksti), izlīdzina slīpumu līdz 12°, sagrupē formas rindās un katrā rindas attēlā atstāj tikai šīs rindas tinti. Pilnais foto netiek sūtīts;
-- serverim tiek nosūtīti rindu PNG faili `0001.png`, `0002.png`, ..., `labels.csv` (kolonna `text` tukša) un lietotāja piekrišanas izvēle; serveris aizpilda `text` un atgriež CSV;
-- serveris (`server/app.py`) palaiž modeli bez PyTorch (`server/htr_numpy.py`), jo PyTorch neietilpst bezmaksas PythonAnywhere diskā. Rakstzīmju tabula (`server/alphabet_table.py`) ir roku darba kopija no `alphabet.py`; tā tiek izvēlēta pēc klašu skaita čekpointā (pašlaik 137 klases, `crnn_best_migrated.pt`). **Pēc alfabēta maiņas un pārtrenēšanas tā jāatjauno** (skat. [Alfabēta maiņa](#alfabēta-maiņa));
-- rindu attēli tiek saglabāti AI apmācībai tikai tad, ja lietotājs piekrita visiem noteikumiem;
-- atpazīšanas laika limits: 60 s katram foto;
-- pēc veiksmīgas atpazīšanas attēli tiek dzēsti no atmiņas, paliek tikai teksts;
-- izstrādātāja panelis: pievieno adresei `?dev=1` (servera vai parauga teksta režīms, kļūdu scenāriji, pēdējā pieprasījuma rindu attēli un CSV).
-
-Saskarne ar atpazīšanu ir atdalīta ar interfeisu `HandwritingRecognitionService` (`src/recognition/types.ts`); servisu izvēlas `src/recognition/createRecognitionService.ts`. Kļūdām tiek izmantoti kodi no `src/recognition/errors.ts`, un lietotājs tos redz kā latviskus paziņojumus.
-
-> Modelis atgriež tekstu bez ticamības vērtībām katram vārdam, tāpēc nedrošo vārdu izcelšana (`config.highlightUncertainWords`) pagaidām ir izslēgta.
-
----
-
-## Projekta struktūra
-
-```text
-LVRA/
-├── README.md
-├── Proekta-skaidrošana.md        # detalizēts modeļa un sistēmas skaidrojums (krievu val.)
-│
-├── latvian_htr/                  # Python daļa (modelis)
-│   ├── alphabet.py               # rakstzīmju kopa, kodēšana, dekodēšana (bez PyTorch)
-│   ├── metrics.py                # CER, WER (bez PyTorch)
-│   ├── model.py                  # CRNN, čekpointu saglabāšana un ielāde
-│   ├── dataset.py                # datu kopas, attēla sagatavošana (melnbalts), reālo datu sadalīšana, batch no līdzīga platuma rindām
-│   ├── augment.py                # reālo rindu augmentācija apmācības laikā
-│   ├── preview_preprocess.py     # parāda, ko modelis redz pēc melnbaltās apstrādes (pārbaudei pirms apmācības)
-│   ├── synthetic_data.py         # sintētisko attēlu ģenerators
-│   ├── make_synth_dataset.py     # sintētiskās kopas ģenerēšana uz diska
-│   ├── packed_lines.py           # kopas iepakošana lasīšanai no RAM
-│   ├── train.py                  # apmācība
-│   ├── infer.py                  # viena attēla atpazīšana
-│   ├── evaluate.py               # CER / WER novērtēšana
-│   ├── verity_labels.py          # marķējuma pārbaudes rīks (GUI, apgriešana, Git commit + push)
-│   ├── requirements.txt
-│   ├── fonts/                    # fonti sintētiskajiem datiem (+ neobligāts default.ttf)
-│   ├── prikol/                   # attēli, GIF un video pārbaudes rīka laukiem
-│   ├── checkpoints_v2/           # crnn_best_migrated.pt (137 klases; pašlaik to izmanto web serveris), ≈ 35 MB
-│   └── data/
-│       ├── corpus.txt            # latviešu teksts sintētisko datu vārdiem
-│       └── real_dataset/         # reālie dati (labels.csv, images/)
-│
-└── web-app/                      # web lietotne un serveris
-    ├── src/
-    │   ├── app/                  # ekrānu stāvoklis
-    │   ├── components/           # UI komponentes
-    │   ├── consent/              # lietošanas noteikumu izvēles saglabāšana
-    │   ├── image/                # attēla apstrāde un sadalīšana rindās pārlūkā
-    │   ├── recognition/          # atpazīšanas interfeiss, servera serviss, parauga serviss, kļūdas
-    │   ├── editor/, utils/       # rezultāta labošana un kopēšana
-    │   ├── i18n/lv.ts            # īsie lietotāja teksti
-    │   └── config/config.ts      # fiksētās vērtības (limiti, sliekšņi, noteikumu versija)
-    ├── server/                   # Flask serveris un modelis uz numpy
-    │   ├── app.py
-    │   ├── htr_numpy.py
-    │   └── alphabet_table.py
-    ├── public/
-    ├── dist/                     # kompilētā lietotne (npm run build), ko izsniedz serveris
-    ├── requirements.txt          # servera Python bibliotēkas
-    └── package.json
-```
-
-Lokāli darba faili, kas netiek iesniegti Git (skat. `.gitignore`): `latvian_htr/checkpoints/` (apmācības rezultāti), `latvian_htr/samples/`, `latvian_htr/data/synth_*/`, `latvian_htr/data/**/packed/`, kā arī marķējuma rīka `labels.csv.bak`, `images/.verify_progress`, `images/.verify_settings.json` un `images/_originals/`.
-
----
-
-## Zināmie ierobežojumi
-
-- **Atpazīšanas kvalitāte uz reāla rokraksta** vēl ir zema (skat. [Vēsturiskie testēšanas rezultāti](#vēsturiskie-testēšanas-rezultāti)); lietotne lietotājam to norāda.
-- **Modelis jāpārtrenē:** alfabēts ir paplašināts, tāpēc `crnn_best_migrated.pt` ar pašreizējo `alphabet.py` nav ielādējams. Jaunās rakstzīmes modelis iemācīsies tikai pēc apmācības ar jauno sintētisko kopu.
-- **Maz reālu datu:** ap 5700 rindu joprojām ir maz, lai modelis labi vispārinātu uz dažādiem rokrakstiem. Sintētiskie dati nav īsts rokraksts. Atdalot 10 % pārbaudei, apmācībai paliek vēl mazāk.
-- **Reālās pārbaudes kopas ierobežojumi:** sadalījums notiek pa failu numuru blokiem, jo marķējumā nav informācijas par autoru vai lapu. Ja viena un tā pati persona ir uzrakstījusi rindas, kas nonāk gan apmācībā, gan pārbaudē, rezultāts var būt nedaudz optimistisks.
-- **Rindu sadalīšana pārlūkā** darbojas ar parastām, arī slīpām (līdz 12°) un cieši izvietotām rindām, bet stipri izliektas rindas vai rindas, kuru burti pieskaras viena otrai lielā garumā, var tikt sadalītas neprecīzi. Teksts no blakus lapas, kas pilnībā redzams foto (nepieskaras foto malai), var nonākt rindu attēlos.
-- **CTC garuma ierobežojums:** izvades garums `T = W / 2` (ar `x_stride=4`: `W / 4`) nedrīkst būt mazāks par teksta garumu; pārāk šauri attēli ar garu tekstu netiks pareizi apmācīti (`train.py` par to brīdina).
-- **Melnbaltā pārveidošana** ir cieta robeža: ļoti blāvi zīmuļa triepieni (tinte mazāk nekā 25 % tumšāka par papīru) tiek zaudēti, bet tumšas ēnas vai biezas rūtiņu līnijas retos gadījumos var palikt kā sīki punkti. To nevar pilnībā pārbaudīt bez īstajiem attēliem, tāpēc pēc pirmās apmācības ieteicams apskatīt dažas rindas pēc apstrādes un pārliecināties, ka triepieni nav pazuduši. Parametri atrodas `dataset.py` (`BW_*`).
-- **`--continue-from`** neatjauno datu secību: epohas sākas no jauna (tas nav kritiski).
-- **Fontu licences:** pirms projekta publiskas izplatīšanas jāpārbauda mapē `fonts/` esošo fontu licences (arī `default.ttf`, ja to pievienojat).
-- **Pārbaudes rīks (`verity_labels.py`):** nepārbauda, vai etiķete satur tikai alfabēta rakstzīmes; apgriešana pārraksta attēlu failus (oriģināli paliek `_originals/`); projektā nav automātisku testu šim rīkam.
-- **Pārsvītrotie vārdi:** dažās marķēto datu partijās tie ir izlaisti, nevis atzīmēti ar `¤`, tāpēc modelis no šīm rindām neiemācās atpazīt svītrojumus.
-- **Automātisku testu nav:** koda izmaiņas pašlaik nav pārbaudāmas ar testiem; pēc izmaiņām `train.py` un `evaluate.py` jāpalaiž ar nelielu kopu.
-
----
-
-## Ceļvedis
-
-1. Apmācīt modeli no jauna ar paplašināto alfabētu (sintētika + reālie dati) pēc secības, kas aprakstīta sadaļā [Ieteicamā apmācības secība](#ieteicamā-apmācības-secība), un pārbaudīt rezultātu uz atdalītās reālās kopas.
-2. Atjaunot web serveri jaunajam modelim: `alphabet_table.py`, čekpoints, **melnbaltā apstrāde** `htr_numpy.py` (skat. [Attēla sagatavošana](#attēla-sagatavošana)).
-3. Savākt un marķēt vēl lielāku, daudzveidīgāku reālā rokraksta datu kopu (dažādi cilvēki, pildspalvas, papīrs, foto kvalitāte), tostarp no lietotājiem, kas piekrita AI apmācībai; visu jauno marķējumu pirms apmācības pārbaudīt ar `verity_labels.py`. Ja iespējams, marķējumā saglabāt informāciju par autoru, lai pārbaudes kopu varētu atdalīt pa personām.
-4. Papildināt augmentāciju reālajiem datiem (papīra tekstūra, ēnas, perspektīva, apgaismojums).
-5. Atsevišķa gala testa kopa, ko neizmanto ne apmācībā, ne čekpointa izvēlē.
-6. Ticamības vērtības katram vārdam, lai lietotnē varētu atkal ieslēgt nedrošo vārdu izcelšanu.
-
----
-
-## Papildu dokumentācija
-
-- [`web-app/README.md`](web-app/README.md): web lietotnes un servera uzbūve, izstrādātāja panelis, izvietošana PythonAnywhere (angļu val.).
-- [`Proekta-skaidrošana.md`](Proekta-skaidrošana.md): padziļināts modeļa un sistēmas skaidrojums (krievu val.). **Šis dokuments vēl nav atjaunināts** pēc alfabēta paplašināšanas un citām izmaiņām, tajā var būt novecojusi informācija.
-
----
-
-## Komanda un licence
-
-Projektu izstrādā komanda **Slepie**. Licence pašlaik nav norādīta.
-
-## Vēsturiskie testēšanas rezultāti
-
-Zemāk redzams iepriekšējā modeļa (`crnn_best_migrated.pt`, 137 klases) mērījums ar `evaluate.py`, kas bija pieejams pirms atdalītās reālās pārbaudes kopas ieviešanas. **Tie nav salīdzināmi ar jauno modeli** un tiek saglabāti tikai kā atskaites punkts.
-
-| Kopa | Paraugu skaits | CER |
-| --- | --- | --- |
-| Reālie paraugi (visa reālā kopa, tobrīd 3007 rindas) | 3007 | 0.622 (precīzi sakrīt 2 no 3007) |
-| Sintētiskie (svaigi) | 400 | 0.010 (precīzi sakrīt 325 no 400) |
-
-Atšķirība starp sintētiku un reālu rokrakstu parāda, ka modelis labi lasa ģeneratora rakstu, bet reālo rokrakstu vēl nolasa slikti. Pēc pārtrenēšanas rezultāti jāpārmēra ar `python evaluate.py --checkpoint ... --real-split val`.
-
-
-## Uzlabojumu prioritātes
-
-Uzdevumu, kas jāisteno līdz GOLD versijai, saraksts ar to ietekmi, darba apjomu un mūsu lēmumu
-
-| Uzlabojums | Ietekme | Darba apjoms | Lēmums |
-| --- | --- | --- | --- |
-| Reālu datu skaitu palielināšana | Augsta | Liels | Sakām uzreiz |
-| Modeļu turpmāka apmacīšana | Augsta | Vidējais | Tiklīdz ir reāli dati, uzreiz sakam |
-| Log in istenošana | Augsta | Ausgta | Paralēli ar reāliem datiem izdarām to |
-| Saglabāta .csv faila lietotāja editorā rediģēšana | Videjais | Liels | Nav prioritāte, bet ir jāisteno |
-| Web lietotnes vizuālais uzlabojums | Videjais | Videjais | Izdarisim, ja paliks laiks |
-| Vārdu izcelšana editorā | Mazs | Liels | Darisim, ja pabeigsim parējo |
+A photo of 1920 x 710 takes about 0.8 to 1 s to split on a desktop computer (the detector itself about 0.5 s), plus about 0.5 s per line to read; PythonAnywhere is slower. Tested on a real handwritten page, on generated pages with ruled lines, uneven light, a tilt and a wide gap between words, and on a page with very tightly packed lines. Known limits: when a mark physically touches a letter of the other line (lines packed so tightly that the ink of two lines meets), it stays with the line that has more of the joined ink. Very strongly curved lines can still come out split. Text from a neighbouring page that is fully inside the photo (not touching its edge) can end up in the line images.

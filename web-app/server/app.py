@@ -13,25 +13,33 @@ POST /api/recognize, multipart/form-data:
   image             the photo (JPEG or PNG), already turned the right way up and
                     scaled by the browser to fit 1920 x 1080
   training_consent  "true" or "false"
-  dev               "1" from the developer panel (?dev=1); only the admin gets
-                    the line images back
+  dev               "1" from the developer panel (?dev=1); only the admins get
+                    the line images and the raw text back
+  lm                "1" or "0" from the developer panel: the language model on or
+                    off for this request (admins only; everyone else gets LVRA_LM)
 The server splits the photo into lines (segmentation.py, which finds the
 lines with the detector network in line_detector.py), reads every line with
 the model (htr_numpy.py) and answers 200 with JSON
-  {"lines": ["first line", "second line", ...], "remaining": 2}
-("remaining" = photos left, null = no limit; crossed-out word marks removed),
+  {"lines": ["first line", "second line", ...],
+   "words": [[{"text": "first", "confidence": 0.93, "category": 3}, ...], ...],
+   "remaining": 2, "lm": false}
+("lines" = what the user sees: crossed-out word marks removed, unreadable words
+as "???", unsure words with the second choice letter (confidence.py);
+"words" = the same words per line, the website highlights those below 0.85;
+"remaining" = photos left, null = no limit; "lm" = language model used),
 or an error as JSON {"error": "<code>"} with a code the web app knows:
 INVALID_IMAGE, NO_TEXT_FOUND, POOR_QUALITY, SERVICE_UNAVAILABLE, LIMIT_REACHED.
 
 Accounts and limits: see accounts.py (3 photos without an account, 5 per day
-with one, no limit for the admin "cloudy"). Add or remove accounts by hand
-with manage_users.py.
+with one, no limit for the admins "cloudy" and "fxjzoe"). Add or remove accounts
+by hand with manage_users.py. The account "fxjzoe" is premade (accounts.PREMADE)
+and sees every number as "67" and every word as "slava_ukraine".
 
 Privacy (must match the privacy notice):
   * Uploads are read into memory only, never into temporary files.
   * training_consent=false: nothing from the photo is written to disk; the
     photo and its line images are gone when the request ends.
-  * training_consent=true: only the line images and the AI's text are added
+  * training_consent=true: only the line images and the AI's raw text are added
     to DATA_DIR (images/ + labels.csv), in the format latvian_htr/train.py
     reads with --real-data. The photo itself is never saved. Files get unique
     names, and nothing links them to a person or an account.
@@ -40,7 +48,9 @@ Privacy (must match the privacy notice):
 
 Settings (environment variables, all optional):
   LVRA_HTR_DIR      folder of the AI code, default: ../../latvian_htr from this file
-  LVRA_CHECKPOINT   model weights, default: checkpoints_v2/crnn_best_migrated.pt in LVRA_HTR_DIR
+  LVRA_CHECKPOINT   model weights, default: checkpoints/stage2/crnn_best.pt in LVRA_HTR_DIR
+  LVRA_LM           "1" switches the language model on for everyone, default: off
+  LVRA_LM_FILE      the language model, default: data/lm_char6.json in LVRA_HTR_DIR
   LVRA_DATA_DIR     where training data is kept, default: ~/lvra_data/real_dataset
                     (on PythonAnywhere: /home/user.name/lvra_data/real_dataset)
   LVRA_STATE_DIR    accounts and counts, default: ~/lvra_data
@@ -53,6 +63,7 @@ import csv
 import datetime
 import io
 import os
+import re
 import secrets
 import time
 from urllib.parse import urlparse
@@ -77,6 +88,8 @@ WEB_APP_DIR = os.path.dirname(HERE)
 DIST_DIR = os.path.join(WEB_APP_DIR, "dist")
 HTR_DIR = os.path.abspath(os.environ.get("LVRA_HTR_DIR", os.path.join(WEB_APP_DIR, "..", "latvian_htr")))
 CHECKPOINT = os.environ.get("LVRA_CHECKPOINT", os.path.join(HTR_DIR, "checkpoints", "stage2", "crnn_best.pt"))
+LM_FILE = os.environ.get("LVRA_LM_FILE", os.path.join(HTR_DIR, "data", "lm_char6.json"))
+LM_ON = os.environ.get("LVRA_LM", "0") == "1"   # the language model for everyone (switch in the WSGI file)
 DATA_DIR = os.path.expanduser(os.environ.get("LVRA_DATA_DIR", "~/lvra_data/real_dataset"))
 
 MAX_LINES = 100            # more lines than this in one photo is treated as unreadable
@@ -119,7 +132,8 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=datetime.timedelta(days=30),
 )
 
-recognizer = Recognizer(CHECKPOINT)
+accounts.ensure_premade()
+recognizer = Recognizer(CHECKPOINT, LM_FILE)
 detector = LineDetector()
 _failed_logins = {}  # user name -> times of recent wrong passwords (this process only)
 
@@ -260,6 +274,9 @@ def health():
             "detector_found": detector.found,
             "detector_loaded": detector.loaded,
             "preprocess": recognizer.preprocess if recognizer.loaded else None,
+            "lm_on": LM_ON,
+            "lm_found": os.path.isfile(LM_FILE),
+            "lm_loaded": recognizer.lm_loaded,
         }
     )
 
@@ -295,7 +312,11 @@ def recognize():
     if upload is None:
         return error("INVALID_IMAGE", 400)
     consent = request.form.get("training_consent") == "true"
-    dev = request.form.get("dev") == "1" and user == accounts.ADMIN
+    admin = accounts.is_admin(user)
+    dev = request.form.get("dev") == "1" and admin
+    use_lm = LM_ON
+    if admin and request.form.get("lm") in ("0", "1"):
+        use_lm = request.form.get("lm") == "1"   # the developer panel's switch, for this request only
 
     photo = read_photo(upload)
     if photo is None:
@@ -317,7 +338,7 @@ def recognize():
 
     # Recognise every line.
     try:
-        texts = [recognizer.recognize(img) for img in images]
+        readings = [recognizer.read(img, use_lm) for img in images]
     except FileNotFoundError:
         app.logger.exception("Model files missing")
         return error("SERVICE_UNAVAILABLE", 503)
@@ -325,9 +346,19 @@ def recognize():
         app.logger.exception("Recognition failed")
         return error("SERVICE_UNAVAILABLE", 503)
 
-    shown = [strip_struck(t).replace("\n", " ").strip() for t in texts]
+    texts = [r.raw for r in readings]  # training data: what the model really read
+    shown = [strip_struck(r.shown).replace("\n", " ").strip() for r in readings]
+    words = [
+        [{"text": w.site_value, "confidence": round(w.confidence, 3), "category": w.category} for w in r.words]
+        for r in readings
+    ]
     if not any(shown):
         return error("NO_TEXT_FOUND", 422)
+    if user in accounts.JOKE_USERS:
+        shown = [joke_text(t) for t in shown]
+        for line in words:
+            for w in line:
+                w["text"] = joke_text(w["text"])
 
     if consent:
         try:
@@ -337,10 +368,20 @@ def recognize():
             app.logger.exception("Saving training data failed")
 
     left = accounts.count_photo(user, anon)
-    body = {"lines": shown, "remaining": left}
+    body = {"lines": shown, "words": words, "remaining": left, "lm": use_lm}
     if dev:
         body["crops"] = [_png_data_url(img) for img in images]
+        body["raw"] = texts
     return jsonify(body)
+
+
+_TOKEN = re.compile(r"[^\W_]+")  # a run of letters and digits (any alphabet)
+
+
+def joke_text(text):
+    """For accounts.JOKE_USERS: every number becomes "67", every word "slava_ukraine".
+    Spaces, punctuation and "???" stay. A token with any letter in it ("H2Bs") is a word."""
+    return _TOKEN.sub(lambda m: "slava_ukraine" if any(c.isalpha() for c in m.group()) else "67", text)
 
 
 def _png_bytes(img):

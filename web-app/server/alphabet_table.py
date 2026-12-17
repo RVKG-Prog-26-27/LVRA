@@ -5,9 +5,10 @@ Why a copy: latvian_htr/alphabet.py imports PyTorch, and PyTorch does not
 fit on the free PythonAnywhere plan. This file has the same tables and the
 same decoding, without PyTorch.
 
-Three tables are kept, because checkpoints exist (or will exist) for each:
-  180 classes  the current latvian_htr/alphabet.py (December 2026: extra letters,
-               maths and typographic symbols); for the next trained checkpoint
+Four tables are kept, because checkpoints exist for each:
+  181 classes  the current latvian_htr/alphabet.py (16 Dec 2026: added \u014d, o with
+               a macron); checkpoints/gold_stage1/crnn_best.pt and newer
+  180 classes  the alphabet of checkpoints/stage2/crnn_best.pt (the server's default)
   137 classes  the alphabet crnn_best_migrated.pt was trained with
   131 classes  the earlier alphabet, latvian_htr/old_alphabet.py (crnn_best.pt)
 The server counts the rows of the model's last layer (rnn.fc.weight) and
@@ -15,9 +16,9 @@ picks the table with that many classes, so either kind of checkpoint reads
 the right letters. A checkpoint with any other count is refused with a clear
 message in the error log.
 
-KEEP IN SYNC: if the AI side changes LATVIAN_LETTERS, BASE_LATIN, DIGITS,
-PUNCT or STRIKE_MARK in latvian_htr/alphabet.py, update CURRENT_PUNCT (or add
-a new table) here. Otherwise the numbers no longer mean the same letters.
+KEEP IN SYNC: if the AI side changes the characters in latvian_htr/alphabet.py,
+add a new table here (copy alphabet.ALPHABET, written with \\u escapes) and add it
+to ALPHABETS. Otherwise the numbers no longer mean the same letters.
 
 The en and em dash are written as \\u escapes so the source file does not contain those characters.
 """
@@ -39,7 +40,7 @@ _PUNCT_TAIL = (
     + "€$"                                   # valūta
 )
 
-# latvian_htr/alphabet.py now (137 classes): the basic punctuation plus ° ≈ ö Ç ü Ć
+# crnn_best_migrated.pt (137 classes): the basic punctuation plus ° ≈ ö Ç ü Ć
 CURRENT_PUNCT = " .,!?-:;()\"'/•°≈öÇöüĆ" + _PUNCT_TAIL
 # latvian_htr/old_alphabet.py (131 classes), the table crnn_best.pt was trained with
 OLD_PUNCT = " .,!?-:;()\"'/•" + _PUNCT_TAIL
@@ -56,17 +57,23 @@ def _build(punct):
     return [BLANK] + chars
 
 
-# latvian_htr/alphabet.py since December 2026 (180 classes): every character in its exact order,
+# latvian_htr/alphabet.py since 16 December 2026 (181 classes): ALPHABET_180 plus \u014d (o with a macron).
+# Copied from alphabet.ALPHABET; fingerprint e334ba6c4360 (checkpoints/gold_stage1/crnn_best.pt).
+ALPHABET_181 = [BLANK] + list(
+    ' !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\xa1\xa2\xa3\xa4\xa5\xa7\xa9\xab\xae\xb0\xb1\xb2\xb3\xb4\xb6\xb7\xb9\xbb\xbc\xbd\xbe\xbf\xc7\xd7\xe4\xe9\xeb\xf5\xf6\xf7\xfc\u0100\u0101\u0106\u010c\u010d\u0112\u0113\u0122\u0123\u012a\u012b\u0136\u0137\u013b\u013c\u0145\u0146\u014d\u0160\u0161\u016a\u016b\u017d\u017e\u2013\u2014\u2018\u2019\u201a\u201c\u201d\u201e\u2022\u2026\u2030\u2032\u2033\u2039\u203a\u20ac\u2116\u2122\u2190\u2191\u2192\u2193\u21d2\u2212\u221a\u221e\u2248\u2260\u2264\u2265'
+)
+
+# latvian_htr/alphabet.py from early December 2026 (180 classes): every character in its exact order,
 # copied from alphabet.ALPHABET (written with \\u escapes). Its fingerprint, alphabet.alphabet_hash(), is
 # 0e0b53026651; a checkpoint that stores another fingerprint is refused (see check_alphabet_hash).
 ALPHABET_180 = [BLANK] + list(
     ' !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\xa1\xa2\xa3\xa4\xa5\xa7\xa9\xab\xae\xb0\xb1\xb2\xb3\xb4\xb6\xb7\xb9\xbb\xbc\xbd\xbe\xbf\xc7\xd7\xe4\xe9\xeb\xf5\xf6\xf7\xfc\u0100\u0101\u0106\u010c\u010d\u0112\u0113\u0122\u0123\u012a\u012b\u0136\u0137\u013b\u013c\u0145\u0146\u0160\u0161\u016a\u016b\u017d\u017e\u2013\u2014\u2018\u2019\u201a\u201c\u201d\u201e\u2022\u2026\u2030\u2032\u2033\u2039\u203a\u20ac\u2116\u2122\u2190\u2191\u2192\u2193\u21d2\u2212\u221a\u221e\u2248\u2260\u2264\u2265'
 )
 
-ALPHABETS = {len(a): a for a in (ALPHABET_180, _build(CURRENT_PUNCT), _build(OLD_PUNCT))}
+ALPHABETS = {len(a): a for a in (ALPHABET_181, ALPHABET_180, _build(CURRENT_PUNCT), _build(OLD_PUNCT))}
 
-# The table of crnn_best_migrated.pt, the default checkpoint (137 classes).
-ALPHABET = _build(CURRENT_PUNCT)
+# The table of checkpoints/stage2/crnn_best.pt, the default checkpoint (180 classes).
+ALPHABET = ALPHABET_180
 NUM_CLASSES = len(ALPHABET)
 
 

@@ -16,8 +16,20 @@ export interface RecognitionRequest {
   photo: Blob;
   /** The user's choice in the terms window. false = the server must not keep anything. */
   trainingConsent: boolean;
-  /** Sent from the developer panel (?dev=1). Only the admin account gets the line images back. */
+  /** Sent from the developer panel (?dev=1). Only the admin accounts get the line images back. */
   dev: boolean;
+  /** Developer panel only: language model on (true) or off (false) for this request; undefined = server setting. */
+  lm?: boolean;
+}
+
+/** One word of a recognised line, as the server reports it (web-app/server/confidence.py). */
+export interface ServerWord {
+  /** The word exactly as it appears in its line. */
+  text: string;
+  /** Model confidence between 0 and 1. */
+  confidence: number;
+  /** 1 = unreadable ("???"), 2 = not sure, 3 = sure. */
+  category?: number;
 }
 
 export interface RecognitionResponse {
@@ -27,6 +39,12 @@ export interface RecognitionResponse {
   remaining?: number | null;
   /** Developer panel only: the line images the server cut out, as PNG data URLs. */
   crops?: string[];
+  /** The words of every line with their confidence (one list per line). Absent from the mock. */
+  words?: ServerWord[][];
+  /** Developer panel only: the text exactly as the model read it, per line (crossed-out marks kept). */
+  raw?: string[];
+  /** Whether the server used the language model. */
+  lm?: boolean;
 }
 
 export interface RecognizedWord {

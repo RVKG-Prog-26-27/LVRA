@@ -12,6 +12,10 @@ export interface Inspection {
   lines: string[] | null;
   /** PNG data URLs of the line images, from the server (empty for the mock). */
   crops: string[];
+  /** The text exactly as the model read it, per line (server only). */
+  raw: string[];
+  /** Whether the server used the language model (undefined for the mock). */
+  lm?: boolean;
 }
 
 let enabled = false;
@@ -44,12 +48,12 @@ export const devInspector = {
   },
   recordRequest(backend: string, trainingConsent: boolean) {
     if (!enabled) return;
-    batch = [...batch, { backend, trainingConsent, lines: null, crops: [] }];
+    batch = [...batch, { backend, trainingConsent, lines: null, crops: [], raw: [] }];
     emit();
   },
-  recordResponse(lines: string[], crops: string[]) {
+  recordResponse(lines: string[], crops: string[], raw: string[] = [], lm?: boolean) {
     if (!enabled || batch.length === 0) return;
-    batch = [...batch.slice(0, -1), { ...batch[batch.length - 1], lines, crops }];
+    batch = [...batch.slice(0, -1), { ...batch[batch.length - 1], lines, crops, raw, lm }];
     emit();
   },
 };
