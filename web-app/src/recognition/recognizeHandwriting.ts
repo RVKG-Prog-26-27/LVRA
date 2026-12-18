@@ -1,7 +1,7 @@
 import { devInspector } from './devInspector';
 import { AppError, toAppError } from './errors';
 import { mockSettings } from './mockSettings';
-import type { HandwritingRecognitionService, RecognitionResult } from './types';
+import type { HandwritingRecognitionService, RecognitionResult, RecognizedWord } from './types';
 
 export interface RecognizeHandwritingOptions {
   timeoutMs: number;
@@ -49,7 +49,10 @@ export async function recognizeHandwriting(
   let response;
   try {
     response = await Promise.race([
-      service.recognize({ photo, trainingConsent, dev }, { signal: controller.signal }),
+      service.recognize(
+        { photo, trainingConsent, dev, lm: dev && mockSettings.lm !== 'server' ? mockSettings.lm === 'on' : undefined },
+        { signal: controller.signal },
+      ),
       timeout,
     ]);
   } catch (error) {
@@ -59,10 +62,14 @@ export async function recognizeHandwriting(
     clearTimeout(timer);
     signal?.removeEventListener('abort', onUserAbort);
   }
-  devInspector.recordResponse(response.lines, response.crops ?? []);
+  devInspector.recordResponse(response.lines, response.crops ?? [], response.raw ?? [], response.lm);
 
   const textLines = response.lines.map((line) => line.replace(/\r?\n/g, ' ').trim());
   if (textLines.every((t) => t === '')) throw new AppError('NO_TEXT_FOUND', 'Empty result');
 
-  return { result: { text: textLines.join('\n'), words: [] }, remaining: response.remaining };
+  // Word confidences, line after line in reading order (buildSegments finds each word in the text).
+  const words: RecognizedWord[] = (response.words ?? []).flatMap((line) =>
+    line.map((w) => ({ text: w.text, confidence: w.confidence })),
+  );
+  return { result: { text: textLines.join('\n'), words }, remaining: response.remaining };
 }

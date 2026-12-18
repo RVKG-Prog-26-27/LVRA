@@ -14,8 +14,12 @@ Limits (must match the terms of use):
   * not logged in: ANON_TOTAL photos in total per browser (counted by a random
     cookie id, so clearing the browser's cookies starts again)
   * logged in: USER_DAILY photos per day; the day changes at midnight Riga time
-  * ADMIN ("cloudy"): no limit, and the only account that may use ?dev=1.
-    It cannot be registered on the website, only with manage_users.py.
+  * ADMINS ("cloudy" and "fxjzoe"): no limit, and the only accounts that may
+    use ?dev=1. They cannot be registered on the website. "cloudy" is created
+    with manage_users.py; "fxjzoe" is premade (PREMADE below).
+  * JOKE_USERS ("fxjzoe"): the server shows this account every number as "67"
+    and every word as "slava_ukraine" (app.py joke_text). The training data
+    still gets what the model really read.
 """
 
 import datetime
@@ -49,7 +53,18 @@ LOCK_FILE = os.path.join(STATE_DIR, ".lock")
 ANON_TOTAL = 3
 USER_DAILY = 5
 ADMIN = "cloudy"
-RESERVED = {ADMIN}  # names that cannot be registered on the website
+FXJZOE = "fxjzoe"  # "FxJzoE": user names are not case sensitive, so it is stored in lower case
+ADMINS = {ADMIN, FXJZOE}
+JOKE_USERS = {FXJZOE}
+RESERVED = set(ADMINS)  # names that cannot be registered on the website
+
+# Premade accounts: added to users.json on start if missing (ensure_premade). Only the
+# password hash is kept here (pbkdf2:sha256, made with werkzeug generate_password_hash),
+# never the password. Deleting the account with manage_users.py lasts until the next
+# reload; to remove it for good, delete its line here too.
+PREMADE = {
+    FXJZOE: "pbkdf2:sha256:600000$bqmKk6EjOrDCEE1O$d9bcfd7af7298ca9722e5bf1717ecebcd00a3febd51f3003bd3e009faadc79aa",
+}
 
 USERNAME_RE = re.compile(r"^[a-z0-9]{4,20}$")
 PASSWORD_MIN = 8
@@ -143,6 +158,20 @@ def secret_key():
 _DUMMY_HASH = generate_password_hash("not a real password 1!")
 
 
+def is_admin(user):
+    return user in ADMINS
+
+
+def ensure_premade():
+    """Adds the PREMADE accounts that are not in users.json yet. Existing accounts are never changed."""
+    with _Locked():
+        users = _read(USERS_FILE)
+        missing = {name: hashed for name, hashed in PREMADE.items() if name not in users}
+        if missing:
+            users.update(missing)
+            _write(USERS_FILE, users)
+
+
 def list_users():
     with _Locked():
         return sorted(_read(USERS_FILE))
@@ -223,7 +252,7 @@ def today():
 
 
 def _remaining(usage, user, anon_id):
-    if user == ADMIN:
+    if is_admin(user):
         return None
     if user:
         entry = usage.get("users", {}).get(user) or {}
@@ -234,14 +263,14 @@ def _remaining(usage, user, anon_id):
 
 
 def remaining(user, anon_id):
-    """Photos left: an int, or None for no limit (the admin)."""
+    """Photos left: an int, or None for no limit (the admins)."""
     with _Locked():
         return _remaining(_read(USAGE_FILE), user, anon_id)
 
 
 def count_photo(user, anon_id):
     """Counts one recognised photo. Returns the photos left afterwards (None = no limit)."""
-    if user == ADMIN:
+    if is_admin(user):
         return None
     with _Locked():
         usage = _read(USAGE_FILE)
@@ -262,7 +291,7 @@ def count_photo(user, anon_id):
 def status(user, anon_id):
     """What the web app shows: who is logged in, admin or not, photos left and the kind of limit."""
     left = remaining(user, anon_id)
-    if user == ADMIN:
+    if is_admin(user):
         return {"user": user, "admin": True, "remaining": None, "limit": None, "period": None}
     if user:
         return {"user": user, "admin": False, "remaining": left, "limit": USER_DAILY, "period": "day"}

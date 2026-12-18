@@ -29,14 +29,17 @@ export const config = {
   },
 
   /**
-   * Highlighting of uncertain words in the editor. Switched off for now: the
-   * AI returns only text per line (labels.csv), without confidence values.
-   * The highlighting code is kept so it can be switched on again later.
+   * Highlighting of uncertain words in the editor, for everyone. The server
+   * sends a confidence for every word (web-app/server/confidence.py).
    */
-  highlightUncertainWords: false,
+  highlightUncertainWords: true,
 
-  /** Words with confidence below this value are highlighted as uncertain (when highlighting is on). */
-  uncertainConfidenceThreshold: 0.7,
+  /**
+   * Words with confidence below this value are highlighted as uncertain.
+   * Same as CONF_SURE in web-app/server/confidence.py (and latvian_htr/confidence.py):
+   * everything below it is category 1 ("???") or 2 (not sure).
+   */
+  uncertainConfidenceThreshold: 0.85,
 
   image: {
     /** The processed image must fit inside 1920 x 1080 (or 1080 x 1920 for portrait). */

@@ -57,7 +57,7 @@ def main(argv):
         problem = accounts.create_user(name, ask_password(), allow_reserved=True)
         if problem:
             sys.exit(MESSAGES[problem])
-        role = " (admin)" if name == accounts.ADMIN else ""
+        role = " (admin)" if accounts.is_admin(name) else ""
         print(f"Account '{name}'{role} created in {accounts.USERS_FILE}")
     elif command == "password":
         if not accounts.user_exists(name):

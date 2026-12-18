@@ -2,7 +2,7 @@
 
 A responsive web app (phone first) that turns a photo of handwritten Latvian text into digital text the user can read, correct and copy. Made by the Konstantins, team Slepie.
 
-> **Version 0.3 (GOLD).** The web app and the AI run together on PythonAnywhere (EU). The AI is the CRNN model from `../latvian_htr` (`checkpoints_v2/crnn_best_migrated.pt`), run with numpy. New in 0.3: the line splitting runs on the server, user accounts with free-use limits, and a dark design. The lines are found by a small neural network (PaddleOCR text detector, run with onnxruntime).
+> **Version 0.3 (GOLD).** The web app and the AI run together on PythonAnywhere (EU). The AI is the CRNN model from `../latvian_htr` (`checkpoints/stage2/crnn_best.pt`), run with numpy. New in 0.3: the line splitting runs on the server, user accounts with free-use limits, and a dark design. The lines are found by a small neural network (PaddleOCR text detector, run with onnxruntime).
 
 ## User flow
 
@@ -14,7 +14,11 @@ A responsive web app (phone first) that turns a photo of handwritten Latvian tex
 6. The editor shows the text, one line per text line, in order. With several photos each photo has its own tab ("1. attēls", "2. attēls", ...); a photo that failed shows its error in its tab. The user can correct the text. **Kopēt tekstu** copies one photo's text, **Kopēt visu** copies all of them. Corrections are not sent anywhere.
 7. After recognition the photos are deleted from the browser's memory and only the text remains.
 
-**Accounts and limits.** Without an account a browser may recognise **3 photos** in total. A free account (user name and password only) allows **5 photos per day**; the count resets at midnight Riga time. The header shows "Pieslēgties" or the user name with "Iziet", and a small counter under the introduction shows how many photos are left. When the photos run out, the message offers "Pieslēgties" and "Reģistrēties" and the selected photos are kept, so "Mēģināt vēlreiz" works right after logging in. The admin account **cloudy** has no limit and is the only account that sees the developer panel.
+**Accounts and limits.** Without an account a browser may recognise **3 photos** in total. A free account (user name and password only) allows **5 photos per day**; the count resets at midnight Riga time. The header shows "Pieslēgties" or the user name with "Iziet", and a small counter under the introduction shows how many photos are left. When the photos run out, the message offers "Pieslēgties" and "Reģistrēties" and the selected photos are kept, so "Mēģināt vēlreiz" works right after logging in. The admin accounts **cloudy** and **FxJzoE** have no limit and are the only accounts that see the developer panel. FxJzoE is premade and sees every number as "67" and every word as "slava_ukraine" (the training data still gets the real reading).
+
+**Uncertain words.** Every recognised word gets a confidence (`server/confidence.py`, a copy of `latvian_htr/confidence.py`). Below 0.40 the word is unreadable and shown as `???`; from 0.40 to 0.85 the word is not sure and its weakest letter is replaced by the network's second choice; from 0.85 it is shown as read. Words below 0.85 (so `???` and the unsure ones) are highlighted in the editor, for everyone.
+
+**Language model.** `server/lm_decode.py` (a copy of `latvian_htr/lm_decode.py`) can decode with the Latvian character model `latvian_htr/data/lm_char6.json`. It is off by default. Switch it on for everyone with `LVRA_LM` in the WSGI file (see Updating), or for your own requests in the developer panel.
 
 ## Folder layout
 
@@ -29,13 +33,15 @@ LVRA/
     server/models/        the line detector model (PP-OCRv6_det_small.onnx, 10 MB) and its license
     server/htr_numpy.py   the CRNN model run with numpy, and the line image preparation
     server/alphabet_table.py  copy of the character tables and CTC decoding from latvian_htr
+    server/lm_decode.py   copy of latvian_htr/lm_decode.py: decoding with the Latvian language model
+    server/confidence.py  copy of latvian_htr/confidence.py: word confidence and categories
     server/accounts.py    accounts (werkzeug password hashes) and the free-use limits
     server/manage_users.py    command line tool to add, change or delete accounts
     requirements.txt      Python packages for the server (pythonanywhere.com)
     dist/                 the built website ("npm run build"), this is what the server serves
 ```
 
-The server reads one file from `latvian_htr` without changing it: `checkpoints_v2/crnn_best_migrated.pt` (the trained weights). It does not import any code from `latvian_htr`, because that code needs PyTorch.
+The server reads two files from `latvian_htr` without changing them: `checkpoints/stage2/crnn_best.pt` (the trained weights) and, when the language model is on, `data/lm_char6.json`. It does not import any code from `latvian_htr`, because that code needs PyTorch.
 
 ### Keep the server in sync with latvian_htr
 
@@ -44,12 +50,15 @@ The server has its own copies of things the AI side may change. When one of thes
 | latvian_htr | server |
 |---|---|
 | `alphabet.py` (letters, punctuation, decoding) | `server/alphabet_table.py` |
+| `lm_decode.py` (language model decoding) | `server/lm_decode.py` |
+| `confidence.py` (thresholds, categories) | `server/confidence.py` |
+| `infer.py` `--lm-alpha`, `--lm-beta`, beam 10 with the LM | `LM_ALPHA`, `LM_BETA`, `LM_BEAM_WIDTH` in `server/htr_numpy.py` |
 | `model.py` (layers, pooling sizes) | `forward()` and `check_architecture()` in `server/htr_numpy.py` |
 | `synthetic_data.py` `TARGET_HEIGHT` (now 64) | `TARGET_HEIGHT` in `server/htr_numpy.py` |
 | `infer.py` / `dataset.py` (image preparation, beam width) | `prepare_line()` and `BEAM_WIDTH` in `server/htr_numpy.py` |
 | `dataset.py` `binarize_ink` and the `BW_*` numbers | `binarize_ink()` and `BW_*` in `server/htr_numpy.py` (an exact copy) |
 
-`server/alphabet_table.py` holds three character tables: 180 classes (the current `alphabet.py`, for the next trained checkpoint), 137 classes (used by `crnn_best_migrated.pt`) and 131 classes (`old_alphabet.py`, used by the older `crnn_best.pt`). The server counts the classes in the checkpoint and picks the matching table. When the checkpoint stores its alphabet fingerprint (`alphabet_hash`, newer checkpoints do), the server also checks that it matches the table. `x_stride` (2 or 4) is read from the checkpoint as well.
+`server/alphabet_table.py` holds four character tables: 181 classes (the current `alphabet.py` with ō, `checkpoints/gold_stage1` and newer), 180 classes (`checkpoints/stage2/crnn_best.pt`, the default), 137 classes (used by `crnn_best_migrated.pt`) and 131 classes (`old_alphabet.py`, used by the older `crnn_best.pt`). The server counts the classes in the checkpoint and picks the matching table. When the checkpoint stores its alphabet fingerprint (`alphabet_hash`, newer checkpoints do), the server also checks that it matches the table. `x_stride` (2 or 4) is read from the checkpoint as well.
 
 **Grey or black-and-white input.** `train.py` stores the image preparation in every new checkpoint (`meta.preprocess`): `"bw"` means `binarize_ink` from `dataset.py`, `"gray"` the older autocontrast and invert. The server reads it and prepares each line the same way. `crnn_best_migrated.pt` stores nothing, so it gets `"gray"`, as it was trained. A new checkpoint trained in `"bw"` mode switches the server to black-and-white by itself; `/api/health` shows which mode is in use.
 
@@ -90,12 +99,13 @@ For development with automatic reload, keep `python server/app.py` running and s
 
 ### Developer panel
 
-Log in as the admin account **cloudy** and add `?dev=1` to the address, for example http://localhost:5173/?dev=1. For any other visitor `?dev=1` does nothing. A panel appears at the bottom of the page where you can:
+Log in as an admin account (**cloudy** or **FxJzoE**) and add `?dev=1` to the address, for example http://localhost:5173/?dev=1. For any other visitor `?dev=1` does nothing. A panel appears at the bottom of the page where you can:
 
 - switch between the **real AI server** and the **mock** (sample text, no server needed),
 - choose a mock scenario (success, no handwriting found, poor quality, image rejected, service unavailable, never answers, unexpected error) and the simulated delay,
 - shorten the timeout to see the timeout message quickly,
-- see the **last request**: every line image the server cut out, next to the text the AI read from it. Use this to check the line splitting. Only the admin account gets the line images from the server.
+- switch the **language model** on or off for your own requests (everyone else gets the server's setting, `LVRA_LM`),
+- see the **last request**: every line image the server cut out, next to the text the AI read from it (and the raw reading when it differs: crossed-out marks, unsure words). Use this to check the line splitting. Only the admin accounts get the line images from the server.
 
 The panel is a developer tool. The admin account has no photo limit, and the mock never counts.
 
@@ -123,15 +133,17 @@ Sign in at https://eu.pythonanywhere.com. In the **Files** tab create `/home/use
 
 ```
 /home/user.name/LVRA/web-app/server/        app.py, segmentation.py, line_detector.py, htr_numpy.py,
-                                            alphabet_table.py, accounts.py, manage_users.py
+                                            alphabet_table.py, lm_decode.py, confidence.py,
+                                            accounts.py, manage_users.py
 /home/user.name/LVRA/web-app/server/models/ PP-OCRv6_det_small.onnx, MODEL_LICENSE.md,
                                             LICENSE-Apache-2.0.txt
 /home/user.name/LVRA/web-app/dist/          everything from dist (index.html, favicon.svg, assets/)
 /home/user.name/LVRA/web-app/requirements.txt
-/home/user.name/LVRA/latvian_htr/checkpoints_v2/crnn_best_migrated.pt
+/home/user.name/LVRA/latvian_htr/checkpoints/stage2/crnn_best.pt
+/home/user.name/LVRA/latvian_htr/data/lm_char6.json
 ```
 
-Replace `user.name` with your PythonAnywhere username, here and in the steps below. Do not upload `node_modules`. The free plan has little disk space, so upload only the one checkpoint the server uses. An easier way for many files: zip them on your computer, upload the zip, then in a **Bash console** go to the folder with `cd ~` and unpack it with `unzip` followed by the zip's name.
+The zip `LVRA_SERVER_GOLD.zip` already holds exactly these files in these folders: upload it to `/home/user.name`, then in a Bash console run `cd ~` and `unzip -o LVRA_SERVER_GOLD.zip`. Replace `user.name` with your PythonAnywhere username, here and in the steps below. Do not upload `node_modules`. The free plan has little disk space, so upload only the one checkpoint the server uses. An easier way for many files: zip them on your computer, upload the zip, then in a **Bash console** go to the folder with `cd ~` and unpack it with `unzip` followed by the zip's name.
 
 ### 3. Install the Python packages
 
@@ -179,7 +191,7 @@ On the Web tab switch on **Force HTTPS** (copying to the clipboard needs HTTPS),
 
 ### 7. Check
 
-- https://user.name.eu.pythonanywhere.com/api/health should show `true` for `website_built`, `checkpoint_found` and `detector_found`. `model_loaded` and `detector_loaded` turn `true` after the first recognition, and `preprocess` then shows `gray` or `bw`.
+- https://user.name.eu.pythonanywhere.com/api/health should show `true` for `website_built`, `checkpoint_found`, `detector_found` and `lm_found`. `model_loaded` and `detector_loaded` turn `true` after the first recognition, and `preprocess` then shows `gray` or `bw`.
 - https://user.name.eu.pythonanywhere.com shows the app.
 - If something fails, the Web tab has an **Error log** link.
 
@@ -187,7 +199,8 @@ On the Web tab switch on **Force HTTPS** (copying to the clipboard needs HTTPS),
 
 - Website changed: `npm run build`, upload the new `dist` folder (replace the old one), press **Reload**.
 - Server code changed: upload the changed files from `server/`, press **Reload**. The accounts and counts in `~/lvra_data` stay as they are.
-- New model: the simplest way is to upload the new weights into `latvian_htr/checkpoints_v2/` under the name `crnn_best_migrated.pt` (replacing the old file) and press **Reload**. The grey or black-and-white preparation and the character table follow the checkpoint by themselves. To use a file with another name, add an `LVRA_CHECKPOINT` line to the WSGI file, written like the `LVRA_DATA_DIR` line, with the full path of the new file. If `alphabet.py`, `model.py`, `TARGET_HEIGHT` or the image preparation changed, update the server first (see "Keep the server in sync with latvian_htr").
+- Language model for everyone: in the WSGI file add `os.environ.setdefault("LVRA_LM", "1")` under the `LVRA_DATA_DIR` line and press **Reload** (`"0"` or no line = off). `/api/health` shows `lm_on`. It needs about 80 MB more memory and about 0.02 s per line.
+- New model: the simplest way is to upload the new weights into `latvian_htr/checkpoints/stage2/` under the name `crnn_best.pt` (replacing the old file) and press **Reload**. For `checkpoints/gold_stage1/crnn_best.pt` (181 classes) the server already has the table. The grey or black-and-white preparation and the character table follow the checkpoint by themselves. To use a file with another name, add an `LVRA_CHECKPOINT` line to the WSGI file, written like the `LVRA_DATA_DIR` line, with the full path of the new file. If `alphabet.py`, `model.py`, `TARGET_HEIGHT` or the image preparation changed, update the server first (see "Keep the server in sync with latvian_htr").
 
 ## Server API
 
@@ -197,9 +210,10 @@ On the Web tab switch on **Force HTTPS** (copying to the clipboard needs HTTPS),
 |---|---|
 | `image` | the photo (JPEG or PNG), rotated and scaled by the browser to fit 1920 x 1080 |
 | `training_consent` | `true` or `false` |
-| `dev` | `1` from the developer panel; only the admin account gets the line images back |
+| `dev` | `1` from the developer panel; only the admin accounts get the line images back |
+| `lm` | `1` or `0` from the developer panel: language model on or off for this request (admins only) |
 
-Answer `200`: JSON `{"lines": ["first line", ...], "remaining": 2}` (crossed-out word marks `¤` removed; `remaining` is `null` for the admin). For the admin with `dev=1` also `"crops"`: the line images as PNG data URLs. Errors: JSON `{"error": "<code>"}` with `INVALID_IMAGE` (400/413), `NO_TEXT_FOUND` (422), `POOR_QUALITY` (422, more than 100 lines), `LIMIT_REACHED` (429, no free photos left) or `SERVICE_UNAVAILABLE` (503). The web app shows each code as a Latvian message. A photo is counted only after it was recognised.
+Answer `200`: JSON `{"lines": ["first line", ...], "words": [[{"text", "confidence", "category"}, ...], ...], "remaining": 2, "lm": false}` (crossed-out word marks `¤` removed, unreadable words `???`, unsure words with the second choice letter; `words` per line, category 1 unreadable, 2 not sure, 3 sure; `remaining` is `null` for the admins; `lm` = language model used). For the admins with `dev=1` also `"crops"`: the line images as PNG data URLs, and `"raw"`: the text exactly as the model read it. Errors: JSON `{"error": "<code>"}` with `INVALID_IMAGE` (400/413), `NO_TEXT_FOUND` (422), `POOR_QUALITY` (422, more than 100 lines), `LIMIT_REACHED` (429, no free photos left) or `SERVICE_UNAVAILABLE` (503). The web app shows each code as a Latvian message. A photo is counted only after it was recognised.
 
 Limits: 16 MB per request, photos up to 4000 px on the long side (larger ones are refused; anything above 1920 x 1080 is scaled down).
 
@@ -212,11 +226,11 @@ Accounts (JSON in and out, login kept in a signed cookie for 30 days):
 | `POST /api/login` | `{"username", "password"}` | the same as `/api/me`; or `BAD_LOGIN` (401), `TOO_MANY_ATTEMPTS` (429, 10 wrong passwords in 15 minutes) |
 | `POST /api/logout` | | the same as `/api/me`, logged out |
 
-User names: 4 to 20 characters, English letters and digits, not case sensitive ("Anna" = "anna"). "cloudy" cannot be registered on the website. Passwords: at least 8 characters with at least one digit and one special symbol. POST requests from other websites are refused (`FORBIDDEN`, 403).
+User names: 4 to 20 characters, English letters and digits, not case sensitive ("Anna" = "anna"). "cloudy" and "fxjzoe" cannot be registered on the website. Passwords: at least 8 characters with at least one digit and one special symbol. POST requests from other websites are refused (`FORBIDDEN`, 403).
 
 `GET /api/health`: JSON with `website_built`, `checkpoint_found`, `model_loaded`, `preprocess`, `detector_found`, `detector_loaded`.
 
-Settings (environment variables, all optional): `LVRA_HTR_DIR` (folder of the AI code, default `../latvian_htr`), `LVRA_CHECKPOINT` (default `checkpoints_v2/crnn_best_migrated.pt` in `LVRA_HTR_DIR`), `LVRA_DATA_DIR` (default `~/lvra_data/real_dataset`), `LVRA_STATE_DIR` (accounts and counts, default `~/lvra_data`), `LVRA_SECRET_KEY` (signs the login cookie; by default a random key is made once and kept in `~/lvra_data/secret_key`).
+Settings (environment variables, all optional): `LVRA_HTR_DIR` (folder of the AI code, default `../latvian_htr`), `LVRA_CHECKPOINT` (default `checkpoints/stage2/crnn_best.pt` in `LVRA_HTR_DIR`), `LVRA_LM` (`1` = language model on for everyone, default off), `LVRA_LM_FILE` (default `data/lm_char6.json` in `LVRA_HTR_DIR`), `LVRA_DATA_DIR` (default `~/lvra_data/real_dataset`), `LVRA_STATE_DIR` (accounts and counts, default `~/lvra_data`), `LVRA_SECRET_KEY` (signs the login cookie; by default a random key is made once and kept in `~/lvra_data/secret_key`).
 
 Files in `~/lvra_data` (never inside the project, so never on GitHub): `users.json` (user name and werkzeug password hash), `usage.json` (photos used per account and per random browser id), `secret_key`.
 
@@ -251,18 +265,19 @@ Recognition service     src/recognition/types.ts (interface)
                         src/recognition/serverRecognitionService.ts (the real AI)
                         src/recognition/mockRecognitionService.ts (sample text)
                         src/recognition/createRecognitionService.ts (picks the service)
-Recognised text         src/recognition/segments.ts (uncertain word highlighting, switched off)
+Recognised text         src/recognition/segments.ts (uncertain word highlighting)
 Editing and copying     src/editor/editorDom.ts, src/components/ResultEditor.tsx,
                         src/components/ResultTabs.tsx, src/utils/clipboard.ts
 Server                  server/app.py (routes), server/segmentation.py (line splitting),
                         server/line_detector.py (finds the lines),
                         server/htr_numpy.py (model), server/alphabet_table.py,
+                        server/lm_decode.py (language model), server/confidence.py (word confidence),
                         server/accounts.py (accounts, limits), server/manage_users.py
 ```
 
 Errors from every layer use one set of codes (`src/recognition/errors.ts`). The UI turns each code into a plain Latvian message, so no technical error text reaches the user.
 
-Fixed product values are in `src/config/config.ts`: backend (`server` or `mock`), 60 s timeout per photo, uncertain word highlighting (off, because the AI returns only text per line), 1920 x 1080 limit, 50 MB for all photos together, account rules, terms version, privacy contact email. The photo limits (3, 5 per day) are in `server/accounts.py`.
+Fixed product values are in `src/config/config.ts`: backend (`server` or `mock`), 60 s timeout per photo, uncertain word highlighting (on, below 0.85), 1920 x 1080 limit, 50 MB for all photos together, account rules, terms version, privacy contact email. The photo limits (3, 5 per day) are in `server/accounts.py`.
 
 ## Line splitting
 
