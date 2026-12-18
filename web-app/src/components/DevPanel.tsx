@@ -15,14 +15,14 @@
  * sends the line images and the raw text only to those accounts.
  */
 import { useState, useSyncExternalStore } from 'react';
-import { devInspector } from '../../../../LVRA/web-app/src/recognition/devInspector';
+import { devInspector } from '../recognition/devInspector';
 import {
   MOCK_SCENARIO_LABELS,
   mockSettings,
   type Backend,
   type LmMode,
   type MockScenario,
-} from '../../../../LVRA/web-app/src/recognition/mockSettings';
+} from '../recognition/mockSettings';
 
 const LM_LABELS: Record<LmMode, string> = {
   server: "Server setting (LVRA_LM)",

@@ -29,7 +29,6 @@ export const config = {
   },
 
   /**
-<<<<<<< HEAD
    * Highlighting of uncertain words in the editor, for everyone. The server
    * sends a confidence for every word (web-app/server/confidence.py).
    */
@@ -40,14 +39,6 @@ export const config = {
    * Same as CONF_SURE in web-app/server/confidence.py (and latvian_htr/confidence.py):
    * everything below it is category 1 ("???") or 2 (not sure).
    */
-=======
-   * Highlighting of uncertain words in the editor. The server sends a
-   * confidence per word (server/confidence.py); set to false to switch it off.
-   */
-  highlightUncertainWords: true,
-
-  /** Words with confidence below this value are highlighted as uncertain (when highlighting is on). */
->>>>>>> 106d536bab0c3cd9714be7c87710e4c10a7da48d
   uncertainConfidenceThreshold: 0.85,
 
   image: {
