@@ -1,0 +1,44 @@
+{
+ "args": {
+  "steps": 20000,
+  "batch_size": 64,
+  "lr": 0.0003,
+  "synth_data": "data/synth_20k",
+  "val_data": null,
+  "val_size": 500,
+  "real_data": "data/real_dataset",
+  "real_val_fraction": 0.1,
+  "real_share": 0.3,
+  "diacritic_boost": 1.0,
+  "no_real_augment": false,
+  "real_weights": "data/real_weights.csv",
+  "augment_strength": 1.0,
+  "num_workers": 8,
+  "x_stride": null,
+  "no_amp": false,
+  "log_every": 500,
+  "checkpoint_every": 1000,
+  "checkpoint_dir": "checkpoints/gold_stage2",
+  "resume": "checkpoints/gold_stage1/crnn_best.pt",
+  "continue_from": null,
+  "seed": 0,
+  "early_stop": 8
+ },
+ "x_stride": 4,
+ "device": "cuda",
+ "torch": "2.14.1+cu126",
+ "git_commit": "8b7e16495",
+ "meta": {
+  "alphabet_hash": "e334ba6c4360",
+  "num_classes": 181,
+  "preprocess": "bw"
+ },
+ "preprocess_params": {
+  "mode": "bw",
+  "bg_size": 5,
+  "min_t": 0.25,
+  "max_t": 0.7,
+  "blank_ink": 0.2
+ },
+ "started": "2026-12-17 22:55:49"
+}
